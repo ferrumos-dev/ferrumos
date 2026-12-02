@@ -4,7 +4,7 @@
 >
 > **Problème difficile retenu : le tas du noyau ne réutilise pas la mémoire libérée** (expérience 2 : 99 itérations sur 10 000 avec l'allocateur bump).
 >
-> État au **12 novembre 2026**. Dossier commité sur la branche `obj1/heap-allocator`, **pas encore relu ni fusionné** par l'équipe.
+> État au **2 décembre 2026**. Dossier et allocateur fusionnés dans `main` le **16 novembre 2026** (PR #10 de l'ancien dépôt `EpitechPGE3-2025`, commit de fusion `1700577`), CI verte.
 >
 > Mots techniques : voir le [lexique](lexique.md).
 
@@ -17,15 +17,15 @@ Allocateur à liste chaînée avec fusion, intégré au noyau : **exp2 passe de 
 | # | Livrable demandé | Échéance du guide | Document | État |
 |---|---|---|---|---|
 | 1 | Note de caractérisation datée d'octobre, avec critères de réussite | fin octobre | [01_caracterisation_probleme.md](01_caracterisation_probleme.md) | ✅ rédigée ; problème mesuré le 17/10, note du 12/11 (**en retard**), **validation mentor à obtenir** |
-| 2 | Description du dispositif de veille : sources, outils, automatisations, rythme, répartition | fin octobre | [02_dispositif_veille.md](02_dispositif_veille.md) + [`scripts/veille/`](../../../../scripts/veille/) + [`veille.yml`](../../../../.github/workflows/veille.yml) | ✅ outillage testé ; ⚠️ rythme et répartition **à valider en équipe** ; webhook Discord à configurer |
-| 3 | Journal de veille complet | octobre → mai, ≥ 20 entrées | [03_journal_veille.md](03_journal_veille.md) | 🟡 11 / 20 ; à alimenter chaque semaine |
-| 4 | Comptes rendus des présentations internes | dès novembre, 6 sur l'année | [04_presentations_internes.md](04_presentations_internes.md) | 🔴 0 / 6 ; rituel et planning définis, 1re présentation à faire en novembre ; 5 éléments réutilisés listés (3 exigés) |
+| 2 | Description du dispositif de veille : sources, outils, automatisations, rythme, répartition | fin octobre | [02_dispositif_veille.md](02_dispositif_veille.md) + [`scripts/veille/`](../../../../scripts/veille/) + [`veille.yml`](../../../../.github/workflows/veille.yml) | ✅ outillage en service : lancements hebdomadaires du 23/11 et du 30/11 réussis, issue [#36](https://github.com/ferrumos-dev/ferrumos/issues/36) ouverte ; ⚠️ rythme et répartition **à valider en équipe** ; webhook Discord à configurer |
+| 3 | Journal de veille complet | octobre → mai, ≥ 20 entrées | [03_journal_veille.md](03_journal_veille.md) | 🟡 11 / 20 ; aucune entrée ajoutée depuis le 15/11 : traiter les digests du 23/11 et du 30/11 |
+| 4 | Comptes rendus des présentations internes | dès novembre, 6 sur l'année | [04_presentations_internes.md](04_presentations_internes.md) | 🔴 0 / 6 consignée ; rituel et planning définis, **novembre passé sans présentation consignée** (le guide attend le rituel dès novembre) ; 5 éléments réutilisés listés (3 exigés) |
 | 5 | Note d'état de l'art, comparaison d'au moins 3 approches, sources citées | fin décembre | [05_etat_de_l_art.md](05_etat_de_l_art.md) | ✅ 7 approches, 4 comparées par la mesure |
 | 6 | Code et protocole des 2 prototypes, avec les mesures | décision : fin janvier ; exploration : février–avril | [06_prototype_decision.md](06_prototype_decision.md), [07_prototype_exploration.md](07_prototype_exploration.md) ; code : [`libs/ferrum_alloc/`](../../../../libs/ferrum_alloc/), [`research/heap-allocator/bench/`](../../../../research/heap-allocator/bench/) | ✅ mesures sur l'hôte et sous QEMU, 3 exécutions chacune |
 | 7 | Note de décision technique | fin février | [08_note_decision.md](08_note_decision.md) | ✅ proposée ; **à valider en équipe** |
-| 8 | Preuve d'intégration : commit ou merge, démonstration, tests | fin avril | [09_integration.md](09_integration.md) | 🟡 intégré et testé (QEMU + unitaires) ; **manque : PR relue et fusionnée, run CI vert, capture de la démo** |
+| 8 | Preuve d'intégration : commit ou merge, démonstration, tests | fin avril | [09_integration.md](09_integration.md) | ✅ fusionné le 16/11 (`1700577`), [CI verte](https://github.com/ferrumos-dev/ferrumos/actions/runs/43948551490), tests QEMU et unitaires ; **manque : capture de la démo, intégration dans le noyau `src/`** (branche `mathias/kernel-priority-core`) |
 | 9 | Mesures avant / après sur les critères | fin avril | [09_integration.md §3](09_integration.md) | ✅ |
-| 10 | Liens et captures des contributions aux communautés | novembre → mai | [10_communautes.md](10_communautes.md) | 🔴 0 / 5 ; 2 communautés choisies, 5 brouillons prêts à publier |
+| 10 | Liens et captures des contributions aux communautés | novembre → mai | [10_communautes.md](10_communautes.md) | 🔴 0 / 5 consignée ; 2 communautés choisies, 5 brouillons prêts à publier |
 
 ✅ fait · 🟡 partiel · 🔴 dépend d'actions de l'équipe qui n'ont pas encore eu lieu
 
@@ -34,9 +34,11 @@ Allocateur à liste chaînée avec fusion, intégré au noyau : **exp2 passe de 
 1. **Faire valider** la note de caractérisation et ses critères par le mentor au prochain suivi, en assumant le retard.
 2. **Valider en réunion** la répartition et le rythme de veille ; créer le webhook Discord (`DISCORD_WEBHOOK_VEILLE`).
 3. **Tenir le journal** : environ 2 entrées par mois pour l'équipe, chacune avec une conclusion.
-4. **Faire et enregistrer la 1re présentation** (support : notes 06 et 08) avant fin novembre, puis une par mois.
-5. **Relire et fusionner la PR** (relecteur ≠ auteur), puis reporter le lien de PR, le hash de merge et le lien du run CI dans `09_integration.md`.
+4. **Faire et enregistrer la 1re présentation** (support : notes 06 et 08) au plus tôt, la date de fin novembre étant dépassée, puis une par mois.
+5. ~~Relire et fusionner la PR, puis reporter le lien de PR, le hash de merge et le lien du run CI dans `09_integration.md`.~~ Fait le 16/11 (`1700577`, run CI reporté), relue par Benjamin Ale.
 6. **Publier les contributions** préparées dans `10_communautes.md` depuis vos comptes et en archiver liens et captures.
+7. **Ouvrir la PR de `mathias/kernel-priority-core`** pour que l'allocateur tourne aussi dans le noyau intégré `src/`.
+8. **Passer la note 08 et l'ADR-002 en « Acceptée »** une fois validées en réunion d'équipe.
 
 ## Retours de relecture du 15 novembre 2026
 

@@ -19,7 +19,7 @@ Consigner une décision au moment de sa validation. Pour chaque entrée, garder 
 - Option choisie. A. A et B′ atteignent tous les seuils ; A est retenu pour son pire cas (22–77 ns contre 243–343 µs verrou tenu pour B′), le refus des doubles libérations et sa taille.
 - Conséquences acceptées. Coût en O(nombre de trous), granularité de 16 o, code maison avec des blocs `unsafe` à relire, verrou sans masquage des interruptions.
 - Fichiers. `libs/ferrum_alloc/src/linked_list.rs`, `POC/ferrum_Poc_adaptative_sheduller/src/allocator.rs` (feature Cargo `heap-linked-list` par défaut).
-- Preuves. [Mesures](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md) et [intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md). Lien de PR, révision fusionnée et exécution CI à renseigner après revue.
+- Preuves. [Mesures](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md) et [intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md). Fusion dans `main` le 2026-11-16 par la PR #10 de l'ancien dépôt `EpitechPGE3-2025`, commit de fusion [`1700577`](https://github.com/ferrumos-dev/ferrumos/commit/1700577d585c3016cd07e24d579a442b9b379526) ; [exécution CI verte du 2026-11-16](https://github.com/ferrumos-dev/ferrumos/actions/runs/43948551490) sur `901ced4`. Validation en réunion d’équipe à consigner.
 - Réexamen. p99 de `long_run` au-dessus de 500 ns, fragmentation au-dessus de 500 ‰, ou contention révélée par un vrai changement de contexte.
 
 ### ADR-003 · Démarrage BIOS et pilotes du projet commun

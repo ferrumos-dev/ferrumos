@@ -1,7 +1,8 @@
 # 09 · Intégration et mesures avant / après
 
 > **Objectif obligatoire 1**, livrables « Proof of integration: commit or merge, demonstration, tests » et « Before and after measurements on the success criteria ».
-> Intégration réalisée le 12 novembre 2026 (Elias Lebrun). Commitée dans `18fd351` sur la branche `obj1/heap-allocator`, **pas encore fusionnée** : la preuve « commit / merge » sera le lien de la PR une fois relue (voir §6).
+> Intégration réalisée le 12 novembre 2026 (Elias Lebrun). Commitée dans `18fd351` sur la branche `obj1/heap-allocator`, **fusionnée dans `main` le 16 novembre 2026** par la PR #10 de l'ancien dépôt `EpitechPGE3-2025`, commit de fusion [`1700577`](https://github.com/ferrumos-dev/ferrumos/commit/1700577d585c3016cd07e24d579a442b9b379526) (voir §6).
+> État des preuves mis à jour le 2 décembre 2026.
 >
 > Mots techniques : voir le [lexique](lexique.md).
 
@@ -49,12 +50,12 @@ Sous QEMU, à titre indicatif (cycles, ±20 %) : exp1 passe de 666 M à 780 M cy
 
 ## 4. Preuve que ça marche : tests
 
-| Niveau | Quoi | Résultat du 12/11 |
+| Niveau | Quoi | Résultat |
 |---|---|---|
-| Tests unitaires (hôte) | 9 tests dans `libs/ferrum_alloc` : réutilisation, alignement sans perte, épuisement, double libération, capacité, changement de profil, repli | 9/9 ✅ (`cargo test`) |
-| Tests noyau (QEMU) | 9 tests de capacité + 6 images d'expériences | 7/7 images ✅, 3 exécutions |
+| Tests unitaires (hôte) | 9 tests dans `libs/ferrum_alloc` : réutilisation, alignement sans perte, épuisement, double libération, capacité, changement de profil, repli | 9/9 ✅ (`cargo test`, 12/11) |
+| Tests noyau (QEMU) | 9 tests de capacité + 6 images d'expériences | 7/7 images ✅, 3 exécutions (12/11) |
 | Garde-fou de non-régression | `baseline.json` relevé aux critères | Rejouer le bump donne **❌ 3 règles violées** (`exp1.exhaustions`, `exp2.iterations`, `exp2.used_after`) : la CI bloquerait un retour en arrière. Voir `results/qemu/bump_run1_report.md`. |
-| Banc de décision en CI | job `heap-allocator` de `kernel-tests.yml` | à vérifier au premier passage en CI |
+| Banc de décision en CI | job `heap-allocator` de `kernel-tests.yml` | ✅ vert sur `main` dès la fusion : [run du 16/11/2026](https://github.com/ferrumos-dev/ferrumos/actions/runs/43948551490) (révision `901ced4`, qui contient `1700577`), avec les jobs `heap-allocator`, `qemu-tests` et `results-tool` ; toujours vert au [run du 24/11/2026](https://github.com/ferrumos-dev/ferrumos/actions/runs/45481750877) (`40e1cc7`) |
 
 ## 5. Démonstration
 
@@ -85,8 +86,9 @@ Une capture d'écran de la démonstration reste à ajouter dans `results/` le jo
 
 ## 6. Reste à faire pour que la preuve soit complète
 
-- [ ] Relecture de la PR par un autre membre (Rayan ou Mathias), puis merge sur `main` → **ajouter ici le lien de la PR et le hash du commit de merge**.
-- [ ] Premier passage vert de `kernel-tests.yml` en CI → **ajouter le lien du run**.
+- [x] Merge sur `main` : PR #10 de l'ancien dépôt `EpitechPGE3-2025` (non accessible depuis le dépôt de développement), fusionnée le 16/11/2026, commit de fusion [`1700577`](https://github.com/ferrumos-dev/ferrumos/commit/1700577d585c3016cd07e24d579a442b9b379526). Relue par Benjamin Ale (relecteur ≠ auteur).
+- [x] Premier passage vert de `kernel-tests.yml` en CI : [run du 16/11/2026](https://github.com/ferrumos-dev/ferrumos/actions/runs/43948551490) sur `901ced4`.
+- [ ] Intégrer l'allocateur dans le noyau intégré (`src/`) : la branche `mathias/kernel-priority-core` (commit `6e13d78`, 23/11/2026) projette un tas dédié et réutilise l'allocateur à liste chaînée ; pas encore de PR.
 - [ ] Mettre à jour la note d'architecture (T04, contrat `MemoryReporter`) : le relevé mémoire peut maintenant venir de `allocator::stats()` (`live_bytes`, `free`).
 
 ## 7. Limites reconnues
