@@ -59,13 +59,23 @@ impl MemorySnapshot {
     /// then. The intermediate calculation uses `u128` so a capacity close to
     /// the integer limit cannot overflow during multiplication. The result fits
     /// a `u16` because the invariant checked by [`Self::new`] caps it at 1000.
+    ///
+    /// The share is rounded down, with one exception: a heap holding at least
+    /// one byte reports at least one part per thousand. Without it, a large
+    /// heap in genuine use would report a zero share and read as empty. Both
+    /// ends of the range stay honest: only an empty heap reports zero, and only
+    /// a full heap reports the whole.
     pub const fn usage_permille(self) -> Option<u16> {
         if self.heap_capacity_bytes == 0 {
             return None;
         }
+        if self.heap_used_bytes == 0 {
+            return Some(0);
+        }
         let used = self.heap_used_bytes as u128;
         let capacity = self.heap_capacity_bytes as u128;
-        Some((used * PERMILLE / capacity) as u16)
+        let share = (used * PERMILLE / capacity) as u16;
+        Some(if share == 0 { 1 } else { share })
     }
 }
 

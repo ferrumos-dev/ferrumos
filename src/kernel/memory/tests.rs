@@ -58,6 +58,30 @@ fn usage_share_does_not_overflow_on_a_large_heap() {
 }
 
 #[test]
+fn a_heap_in_use_never_reports_an_empty_share() {
+    let barely_used = MemorySnapshot::new(HEAP_CAPACITY, 1).expect("coherent values");
+    let one_kib_used = MemorySnapshot::new(HEAP_CAPACITY, 1024).expect("coherent values");
+
+    assert_eq!(barely_used.usage_permille(), Some(1));
+    assert_eq!(one_kib_used.usage_permille(), Some(10));
+}
+
+#[test]
+fn an_empty_heap_is_the_only_one_reporting_an_empty_share() {
+    let empty = MemorySnapshot::new(HEAP_CAPACITY, 0).expect("coherent values");
+
+    assert_eq!(empty.usage_permille(), Some(0));
+}
+
+#[test]
+fn a_heap_one_byte_short_of_full_does_not_report_the_whole() {
+    let nearly_full =
+        MemorySnapshot::new(HEAP_CAPACITY, HEAP_CAPACITY - 1).expect("coherent values");
+
+    assert_eq!(nearly_full.usage_permille(), Some(999));
+}
+
+#[test]
 fn an_unavailable_heap_reports_no_snapshot() {
     struct UninitializedHeap;
 

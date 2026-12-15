@@ -109,11 +109,28 @@ fn render(snapshot: &KernelSnapshot, uptime: Option<Uptime>, out: &mut TextBuffe
 }
 
 fn value_of<'a>(report: &'a str, label: &str) -> &'a str {
+    // Match the whole label column rather than a prefix, so "heap" cannot read
+    // the "heap free" line if the report is ever reordered.
     report
         .lines()
-        .find(|line| line.starts_with(label))
+        .find(|line| line.len() > LABEL_WIDTH && line[..LABEL_WIDTH].trim_end() == label)
         .map(|line| line[LABEL_WIDTH..].trim_end())
         .expect("the report holds that label")
+}
+
+#[test]
+fn a_label_reads_its_own_line_and_not_a_longer_one() {
+    let mut out = TextBuffer::new();
+
+    render(
+        &measured_snapshot(),
+        Some(Uptime::from_milliseconds(0)),
+        &mut out,
+    );
+
+    let report = out.as_str();
+    assert_ne!(value_of(report, "heap"), value_of(report, "heap free"));
+    assert_eq!(value_of(report, "heap free"), "60416 B");
 }
 
 #[test]
@@ -129,7 +146,7 @@ fn a_measured_snapshot_reports_real_values() {
     let report = out.as_str();
     assert_eq!(value_of(report, "uptime"), "01:02:03.456");
     assert_eq!(
-        value_of(report, "heap "),
+        value_of(report, "heap"),
         "41984 B used of 102400 B (41.0 %)"
     );
     assert_eq!(value_of(report, "heap free"), "60416 B");
@@ -147,7 +164,7 @@ fn an_empty_snapshot_reports_every_missing_source_as_unavailable() {
 
     let report = out.as_str();
     assert_eq!(value_of(report, "uptime"), UNAVAILABLE);
-    assert_eq!(value_of(report, "heap "), UNAVAILABLE);
+    assert_eq!(value_of(report, "heap"), UNAVAILABLE);
     assert_eq!(value_of(report, "heap free"), UNAVAILABLE);
     assert_eq!(report.matches(UNAVAILABLE).count(), 3, "{report}");
 }
@@ -190,7 +207,7 @@ fn an_empty_heap_is_reported_as_measured() {
     render(&snapshot, None, &mut out);
 
     let report = out.as_str();
-    assert_eq!(value_of(report, "heap "), "0 B used of 0 B");
+    assert_eq!(value_of(report, "heap"), "0 B used of 0 B");
     assert_eq!(value_of(report, "heap free"), "0 B");
 }
 
@@ -224,7 +241,7 @@ fn the_command_reports_an_unmeasured_kernel_without_inventing_values() {
 
     let report = out.as_str();
     assert_eq!(value_of(report, "uptime"), UNAVAILABLE);
-    assert_eq!(value_of(report, "heap "), UNAVAILABLE);
+    assert_eq!(value_of(report, "heap"), UNAVAILABLE);
     assert_eq!(value_of(report, "runnable tasks"), "0");
     assert_eq!(value_of(report, "timer ticks"), "0");
 }
@@ -339,6 +356,6 @@ fn the_shell_reports_an_unmeasured_kernel_without_inventing_values() {
 
     let report = out.as_str();
     assert_eq!(value_of(report, "uptime"), UNAVAILABLE);
-    assert_eq!(value_of(report, "heap "), UNAVAILABLE);
+    assert_eq!(value_of(report, "heap"), UNAVAILABLE);
     assert_eq!(value_of(report, "runnable tasks"), "0");
 }
