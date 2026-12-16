@@ -34,9 +34,9 @@ builder; each keeps its own manifest and checks.
 
 Not yet in the integrated kernel: heap, FerrumOS-owned paging, timer/IRQs, scheduler,
 filesystem, user space. The boot loop keeps maskable interrupts disabled and polls the
-keyboard. `src/ui/shell` (parser, `help`/`version`/`clear`/`stats`, `Console` and
-`StatsProvider` traits) exists as a host-tested portable module but is not yet wired
-into the boot loop, which only echoes lines. PoC features do not imply the root
+keyboard. The boot loop drives `src/ui/shell` (parser, `help`/`version`/`clear`/`stats`,
+`Console` and `StatsProvider` traits); no `StatsProvider` is attached yet, so `stats`
+reports statistics as unavailable. PoC features do not imply the root
 kernel has them.
 
 ## Commands
@@ -70,9 +70,10 @@ python scripts/boot.py test --timeout 30
 
 `boot.py` selects each toolchain explicitly. Set `QEMU=/path/to/qemu-system-x86_64` if
 QEMU is not on `PATH`. The test boots headless and waits for the serial markers
-`FERRUMOS_BOOT_OK`, `DISPLAY_READY`, `KEYBOARD_READY`. It injects `t e s x ⌫ t ⏎`
-through QMP and expects `INPUT_LINE: test`, then checks that the framebuffer capture
-is non-uniform. Success prints `PASS: boot, framebuffer and PS/2 keyboard`.
+`FERRUMOS_BOOT_OK`, `DISPLAY_READY`, `KEYBOARD_READY`. It injects `h e l x ⌫ p ⏎`
+through QMP and expects `INPUT_LINE: help` and the shell line `Available commands:`,
+then checks that the framebuffer capture is non-uniform. Success prints
+`PASS: boot, framebuffer, PS/2 keyboard and shell`.
 
 Diagnostics go to `target/boot/`: `build.log`, `serial.log`, and `results/{serial.log,
 qemu.stderr.log,screen.ppm,summary.json}`. A successful build alone does not prove the
@@ -142,7 +143,7 @@ Layered, modular monolithic kernel (see `docs/architecture.md` and `docs/boot.md
 src/main.rs (bootloader_api entry, panic handler)
   -> boot::run (src/boot/runtime.rs owns the drivers for the input loop)
   -> COM1 (drivers/serial/uart.rs) -> framebuffer TextConsole (drivers/display)
-  -> PS/2 keyboard (drivers/input/ps2.rs) -> InputLine<N> (drivers/console.rs)
+  -> PS/2 keyboard (drivers/input/ps2.rs) -> InputEvent -> ui::shell::Shell (src/ui/shell)
 ```
 
 Other layers (`kernel/{memory,interrupts,scheduler,executor,telemetry}`,
@@ -154,7 +155,7 @@ Boundary rules to keep when implementing:
 - `kernel` is `#![forbid(unsafe_code)]` and must not depend on UI, registers or device details. Privileged operations live in `arch/x86_64` (port I/O via `arch::x86_64::io`) and `drivers`.
 - The hardware boot path compiles only for `x86_64-unknown-none` behind the `baremetal` feature; library and portable code stay host-testable.
 - Keyboard and serial constructors require an exclusive owner. The framebuffer is borrowed mutably from `BootInfo`, with no global singleton: pass that borrow or an explicit output interface (`core::fmt::Write`) to consumers instead of creating a second owner.
-- The shell consumes `InputEvent` / `InputLine<N>` and must not read keyboard ports directly.
+- The shell consumes characters translated from `InputEvent` by `boot::runtime` and must not read keyboard ports directly.
 - Before replacing polling with IRQs: establish the IDT, routing, acknowledgement and controller ownership first.
 - The scheduler **selects** a task; the executor manages its progress and asks `arch` for the switch. A tick, a selection and an effective context switch are three distinct events (only the switch increments the context-switch counter).
 - `drivers/network` = the NIC, `services/network` = protocols. `drivers/storage` = block device, `services/filesystem` = files.

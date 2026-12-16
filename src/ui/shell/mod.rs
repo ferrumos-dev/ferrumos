@@ -164,6 +164,26 @@ impl<'a> Shell<'a> {
         }
     }
 
+    /// Returns the line typed so far, before it is submitted.
+    ///
+    /// Only printable ASCII is kept, so this is exactly what [`Shell::execute`]
+    /// receives when the line is submitted (unless it overflowed).
+    pub fn line(&self) -> &str {
+        self.line.as_str()
+    }
+
+    /// Erases the whole line being typed, one character at a time.
+    ///
+    /// Used for keys such as Escape. The prompt stays on screen and the
+    /// overflow flag is reset.
+    pub fn cancel_line(&mut self, console: &mut dyn Console) -> fmt::Result {
+        for _ in 0..self.line.as_str().len() {
+            console.backspace()?;
+        }
+        self.line.clear();
+        Ok(())
+    }
+
     /// Parses and runs one command line, writing its output to `console`.
     ///
     /// An empty line does nothing. Errors are reported on the console; the
@@ -306,6 +326,31 @@ mod tests {
         let mut console = TestConsole::default();
         type_line(&mut shell, &mut console, "versionx\x08\n");
         assert!(console.out.contains("\x08 \x08"));
+        assert!(console.out.contains(env!("CARGO_PKG_VERSION")));
+    }
+
+    #[test]
+    fn line_returns_the_pending_text() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "helx\x08p");
+        assert_eq!(shell.line(), "help");
+        shell.handle_char('\n', &mut console).unwrap();
+        assert_eq!(shell.line(), "");
+    }
+
+    #[test]
+    fn cancel_line_erases_every_character_and_keeps_the_shell_usable() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "verz");
+        console.out.clear();
+        shell.cancel_line(&mut console).unwrap();
+        assert_eq!(console.out, "\x08 \x08".repeat(4));
+        assert_eq!(shell.line(), "");
+
+        console.out.clear();
+        type_line(&mut shell, &mut console, "version\n");
         assert!(console.out.contains(env!("CARGO_PKG_VERSION")));
     }
 

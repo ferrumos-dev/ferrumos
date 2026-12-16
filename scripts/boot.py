@@ -21,7 +21,8 @@ BOOT = ROOT / "target" / "boot"
 IMAGE = BOOT / "ferrumos-bios.img"
 RESULTS = BOOT / "results"
 MARKERS = ("FERRUMOS_BOOT_OK", "DISPLAY_READY", "KEYBOARD_READY")
-ACK = "INPUT_LINE: test"
+ACK = "INPUT_LINE: help"
+SHELL_REPLY = "Available commands:"
 
 
 class BootError(RuntimeError):
@@ -258,10 +259,10 @@ def smoke_test(image: Path, executable: str, timeout: float) -> None:
             connection = connect_qmp(process, port, deadline)
             qmp = Qmp(connection, deadline)
             wait_for_serial(process, serial, MARKERS, deadline)
-            for key in ("t", "e", "s", "x", "backspace", "t", "ret"):
+            for key in ("h", "e", "l", "x", "backspace", "p", "ret"):
                 qmp.execute("send-key", {"keys": [{"type": "qcode", "data": key}], "hold-time": 50})
                 time.sleep(0.08)
-            wait_for_serial(process, serial, (ACK,), deadline)
+            wait_for_serial(process, serial, (ACK, SHELL_REPLY), deadline)
             qmp.execute("screendump", {"filename": screenshot.as_posix()})
             summary["framebuffer"] = verify_screenshot(screenshot)
             ensure_running(process)
@@ -270,7 +271,7 @@ def smoke_test(image: Path, executable: str, timeout: float) -> None:
             if process.returncode != 0:
                 raise BootError(f"QEMU quit with code {process.returncode}")
             summary["status"] = "passed"
-            summary["serial_markers"] = [*MARKERS, ACK]
+            summary["serial_markers"] = [*MARKERS, ACK, SHELL_REPLY]
     except (OSError, ValueError, subprocess.SubprocessError, BootError) as error:
         summary["error"] = str(error)
         raise BootError(f"boot smoke test failed: {error}; diagnostics: {RESULTS}") from error
@@ -282,7 +283,7 @@ def smoke_test(image: Path, executable: str, timeout: float) -> None:
             summary["qemu_exit_code"] = process.returncode
         summary["duration_seconds"] = round(time.monotonic() - started, 3)
         summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"PASS: boot, framebuffer and PS/2 keyboard; diagnostics: {RESULTS}")
+    print(f"PASS: boot, framebuffer, PS/2 keyboard and shell; diagnostics: {RESULTS}")
 
 
 def main() -> int:

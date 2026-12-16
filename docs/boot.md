@@ -4,9 +4,11 @@ The root project's kernel boots in QEMU, shows a text console in the framebuffer
 and receives keystrokes from a PS/2 keyboard. The code that runs comes from
 `src/`; no PoC executable is used to build this image.
 
-The console displays the typed characters and lets you correct a line. It does
-not yet have a parser or shell commands. The milestone covered here is boot,
-display, diagnostics and input.
+After boot, the console starts the `src/ui/shell` shell behind the `ferrum> `
+prompt. It edits the typed line and runs the `help`, `version`, `clear` and
+`stats` commands. With no telemetry wired in, `stats` reports that statistics are
+unavailable. The milestone covered here is boot, display, diagnostics, input and
+running the shell commands.
 
 ## Set up the tools
 
@@ -95,7 +97,10 @@ scripts/boot.py
 The bootloader provides the initial context, the stack, the memory map and the
 framebuffer. `src/main.rs` declares the ABI expected by `bootloader_api`, as well
 as the terminal panic handler. `src/boot/runtime.rs` owns the drivers for the
-whole input loop.
+whole input loop and passes each keyboard event to the shell (character,
+Backspace, Enter; Escape clears the line). The shell writes to the framebuffer and
+to COM1 through the same console; `clear` only clears the screen, the serial log
+keeps the whole session.
 
 - COM1 transmits at **115200 baud, 8 data bits, no parity, 1 stop bit**. Hardware
   waits are bounded and serial line endings use CRLF.
@@ -122,10 +127,11 @@ The 30-second timeout covers execution and the verification exchanges with QEMU,
 after the build. The test starts QEMU without a window and:
 
 1. waits for the serial lines `FERRUMOS_BOOT_OK`, `DISPLAY_READY` and `KEYBOARD_READY`;
-2. injects the physical keys `t`, `e`, `s`, `x`, Backspace, `t`, Enter through the
+2. injects the physical keys `h`, `e`, `l`, `x`, Backspace, `p`, Enter through the
    QMP monitor;
-3. waits for the exact acknowledgement `INPUT_LINE: test`, produced by the PS/2
-   keyboard and the line-editing loop running in the kernel;
+3. waits for the exact acknowledgement `INPUT_LINE: help`, produced by the PS/2
+   keyboard and the shell's line editing, then the line `Available commands:`
+   produced by the `help` command running in the kernel;
 4. captures the framebuffer and checks its dimensions, its completeness and the
    presence of several colors;
 5. shuts QEMU down cleanly and writes the verdict.
@@ -166,7 +172,7 @@ an old image do not replace a new run after a change to boot or to the drivers.
 | Owner | Integration point |
 | --- | --- |
 | Benjamin | `src/boot/` keeps the initialization order; `TextConsole`, `SerialPort` and `Ps2Keyboard` own their resources. Port access goes through `arch::x86_64::io`. |
-| Elias | Consume `InputEvent` and `InputLine<N>` for the future shell, then use `core::fmt::Write` for output. The parser must not read the keyboard ports directly. |
+| Elias | The shell receives the `InputEvent`s translated into characters by `src/boot/runtime.rs` and writes through `ui::shell::Console`. It never reads the keyboard ports. Wire in a `StatsProvider` once telemetry exists. |
 | Mathias | Wire in memory, heap and IRQs after defining their invariants. To replace polling, establish the IDT, routing, acknowledgement and controller ownership before enabling interrupts. |
 | Rayan | Connect the future telemetry snapshots and the monitor to the kernel interfaces and the text output, outside critical sections. This console publishes no synthetic memory snapshot. |
 
@@ -183,9 +189,10 @@ CPU, 128 MiB of RAM and `std` display**. Boot keeps maskable interrupts disabled
 and polls for keystrokes, which keeps the CPU busy. Blocking waits with hardware
 wake-up will depend on IRQ integration.
 
-The current kernel does not yet initialize a heap, FerrumOS-owned paging, a timer,
-a scheduler or a command shell. File/network services, UEFI, multiprocessor boot
-and real hardware are not validated by this scenario.
+The current kernel does not yet initialize a heap, FerrumOS-owned paging, a timer
+or a scheduler, so the shell has no memory snapshot or uptime to display.
+File/network services, UEFI, multiprocessor boot and real hardware are not
+validated by this scenario.
 
 Technical references: [boot API](https://docs.rs/bootloader_api/0.11.15/bootloader_api/),
 [BIOS builder](https://docs.rs/bootloader/0.11.15/bootloader/),

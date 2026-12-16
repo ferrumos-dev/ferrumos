@@ -3,10 +3,10 @@ use core::fmt::{self, Write};
 use bootloader_api::BootInfo;
 
 use crate::arch::x86_64::cpu;
-use crate::drivers::console::InputLine;
 use crate::drivers::display::TextConsole;
 use crate::drivers::input::{InputEvent, KeyboardLayout, Ps2Keyboard};
 use crate::drivers::serial::SerialPort;
+use crate::ui::shell::{self, Shell};
 
 struct Console<'a> {
     display: TextConsole<'a>,
@@ -25,18 +25,27 @@ impl Write for Console<'_> {
     }
 }
 
-impl Console<'_> {
-    fn erase_character(&mut self) {
+impl shell::Console for Console<'_> {
+    /// Clears the framebuffer only: COM1 keeps the full session as a log.
+    fn clear(&mut self) -> fmt::Result {
+        self.display.clear();
+        Ok(())
+    }
+
+    fn backspace(&mut self) -> fmt::Result {
         self.display.write_char('\u{8}');
         if self.serial_enabled && self.serial.write_str("\u{8} \u{8}").is_err() {
             self.serial_enabled = false;
         }
+        Ok(())
     }
 }
 
-/// Initialize the boot console and poll keyboard input on the boot CPU.
+/// Initialize the boot console and run the shell on polled keyboard input.
 ///
 /// Called once from the bootloader entry point with exclusive boot information.
+/// Keyboard events are fed to [`Shell`] one character at a time; the shell
+/// writes to the framebuffer and COM1 through the same console.
 /// The framebuffer, COM1 and PS/2 controller stay owned by this function. No
 /// interrupt handler or other CPU may use these devices during this phase.
 pub fn run(boot_info: &'static mut BootInfo) -> ! {
@@ -68,13 +77,6 @@ pub fn run(boot_info: &'static mut BootInfo) -> ! {
         serial,
         serial_enabled: true,
     };
-    let _ = writeln!(console, "FerrumOS {}", env!("CARGO_PKG_VERSION"));
-    let _ = writeln!(
-        console,
-        "Console clavier AZERTY - Entree valide, Echap efface."
-    );
-    let _ = writeln!(console, "Demarrage, affichage et saisie disponibles.\n");
-
     // SAFETY: the boot CPU exclusively owns i8042; maskable interrupts remain
     // disabled and the polling driver disables keyboard/mouse IRQ generation.
     let mut keyboard = match unsafe { Ps2Keyboard::initialize(KeyboardLayout::Azerty) } {
@@ -85,33 +87,30 @@ pub fn run(boot_info: &'static mut BootInfo) -> ! {
         }
     };
     let _ = console.serial.write_str("KEYBOARD_READY\n");
-    let _ = console.write_str("> ");
-    let mut line = InputLine::<128>::new();
+    let mut shell = Shell::new();
+    // Console errors are not fatal: the display never fails and a failing
+    // COM1 is disabled inside `Console`, so the shell keeps running.
+    let _ = writeln!(console, "Keyboard: French AZERTY. Esc clears the line.");
+    let _ = shell.start(&mut console);
     let mut input_error_reported = false;
     loop {
         match keyboard.poll_event() {
             Ok(Some(InputEvent::Character(character))) => {
-                if line.push(character).is_ok() {
-                    let _ = console.write_char(character);
-                }
+                let _ = shell.handle_char(character, &mut console);
             }
             Ok(Some(InputEvent::Backspace)) => {
-                if line.pop().is_some() {
-                    console.erase_character();
-                }
+                let _ = shell.handle_char('\u{8}', &mut console);
             }
             Ok(Some(InputEvent::Enter)) => {
-                let _ = console.write_str("\n");
                 // A stable serial acknowledgement makes hardware-input checks
                 // independent of terminal control characters and display pixels.
-                let _ = writeln!(console.serial, "INPUT_LINE: {}", line.as_str());
-                line.clear();
-                let _ = console.write_str("> ");
+                if console.serial_enabled {
+                    let _ = writeln!(console.serial, "\nINPUT_LINE: {}", shell.line());
+                }
+                let _ = shell.handle_char('\n', &mut console);
             }
             Ok(Some(InputEvent::Escape)) => {
-                while line.pop().is_some() {
-                    console.erase_character();
-                }
+                let _ = shell.cancel_line(&mut console);
             }
             Ok(None) => {}
             Err(error) => {
