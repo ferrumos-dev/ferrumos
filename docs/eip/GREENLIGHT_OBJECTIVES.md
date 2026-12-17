@@ -160,5 +160,5 @@ For each objective, the dossier will present **the targeted result, the actual s
 ## Sources used
 
 - Guide provided: *Technical Track - Student Guide - Tech 4*, 2026/2027, pages 2-3 (framework), 4-7 (objective 1), 8-11 (objective 2), 18-19 (C), 20-21 (D).
-- Project documentation: `README.md`, `docs/ORGANIZATION.md`, `docs/eip/TASKS_FOR_FOLLOW_UP_2.md`, `docs/eip/repartitions.txt`, summaries of the dossiers and presentations.
+- Project documentation: `README.md`, `docs/ORGANIZATION.md`, `docs/eip/TASKS_FOR_FOLLOW_UP_2.md`, `docs/eip/task_split.txt`, summaries of the dossiers and presentations.
 - Code check: `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`, `main.rs`, `interrupts.rs` and `shell.rs`; `POC/ferrumos_PoC/src/allocator.rs` and `shell.rs`; manifests and entry point of the graphics prototype; `.github/workflows/ci.yml`.

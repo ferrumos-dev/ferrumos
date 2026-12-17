@@ -8,7 +8,7 @@
 | Understand the structure and the roles | [Technical organization](./ORGANIZATION.md) |
 | Prepare and check the Greenlight | [Greenlight folder](./greenlights/README.md) |
 | Understand the project's needs and choices | [EIP dossiers](./dossiers/FerrumOS_Dossiers_Complets.md) |
-| Read the instructions and the initial task split | [Follow-up brief](./eip/enonce_suivi1.txt) and [task split](./eip/repartitions.txt) |
+| Read the instructions and the initial task split | [Follow-up brief](./eip/follow_up_1_brief.txt) and [task split](./eip/task_split.txt) |
 | Find the deliverables and opening material | [Complementary objective 1](./greenlights/objectif_complementaire_1/README.md) |
 | Find the presentation material | [Presentations](./presentations/FerrumOS_Presentations_Summary.md) |
 | Follow the work on the kernel heap (objective 1) | [Kernel heap](./greenlights/objecitf_obligatoire_1/tas_noyau/README.md), code in [`libs/ferrum_alloc`](../libs/ferrum_alloc/) and benchmark in [`research/heap-allocator`](../research/heap-allocator/README.md) |

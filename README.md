@@ -263,8 +263,8 @@ See [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) for the full task breakdown
 - [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) — Task distribution, roadmap, team commitments
 - [`docs/dossiers/FerrumOS_Dossiers_Complets.md`](./docs/dossiers/FerrumOS_Dossiers_Complets.md) — Compiled design dossiers (requirements, context, architecture, budgeting, risks)
 - [`docs/presentations/FerrumOS_Presentations_Summary.md`](./docs/presentations/FerrumOS_Presentations_Summary.md) — Presentation summaries
-- [`docs/eip/enonce_suivi1.txt`](./docs/eip/enonce_suivi1.txt) — EIP (student project) brief
-- [`docs/eip/repartitions.txt`](./docs/eip/repartitions.txt) — Initial task allocation
+- [`docs/eip/follow_up_1_brief.txt`](./docs/eip/follow_up_1_brief.txt) — EIP (student project) brief
+- [`docs/eip/task_split.txt`](./docs/eip/task_split.txt) — Initial task allocation
 - Bare-metal targets: the root project builds for the built-in `x86_64-unknown-none` target; each PoC keeps its own `x86_64-ferrumos.json` specification
 - Individual PoC READMEs in `POC/` — Build/run instructions per PoC
 

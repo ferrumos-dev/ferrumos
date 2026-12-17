@@ -3,7 +3,7 @@
 > Reference document for steering the **FerrumOS** project and, above all, for the
 > **detailed split of the work** between the 4 team members.
 >
-> It is the full expansion of `docs/eip/repartitions.txt`: each area is broken down into
+> It is the full expansion of `docs/eip/task_split.txt`: each area is broken down into
 > concrete, ordered tasks assigned to an owner, based on all the deliverables in the
 > repository (dossiers, presentations, PoCs).
 >
@@ -12,7 +12,7 @@
 > 4. Team organization · 5. Each member's commitments until the next follow-up (October).
 >
 > Consolidated sources:
-> - `docs/eip/repartitions.txt` → Technical split between members (**basis of this document**)
+> - `docs/eip/task_split.txt` → Technical split between members (**basis of this document**)
 > - `docs/dossiers/FerrumOS_Dossier_1_Besoins_Détaillé.pdf` → Needs & scope (MVP, MoSCoW)
 > - `docs/dossiers/FerrumOS_Dossier_2_Contexte_Détaillé.pdf` → Context, choice of Rust, security
 > - `docs/dossiers/FerrumOS_Dossier_3_Architecture_Détaillé.pdf` → Layered architecture, memory, scheduling
@@ -121,7 +121,7 @@ Aligned with the forward-looking study (EIP B1-C05-1), horizon **H2 (6–18 mont
 ## 5. Team organization & detailed work split
 
 The team has **4 members**, each responsible for a **technical area** derived from
-`docs/eip/repartitions.txt`. This section breaks each area down into **concrete**,
+`docs/eip/task_split.txt`. This section breaks each area down into **concrete**,
 prioritized and testable **tasks**, and spells out the **collaborations** between areas.
 
 ### 5.1 Split principles
@@ -135,7 +135,7 @@ prioritized and testable **tasks**, and spells out the **collaborations** betwee
 
 ### 5.2 Area 1 — Benjamin Ale · Low-level system core & compatibility
 
-> `repartitions.txt` scope: *Kernel technical work, bootloader, drivers, VM compatibility, optimization AI.*
+> `task_split.txt` scope: *Kernel technical work, bootloader, drivers, VM compatibility, optimization AI.*
 
 | # | Task | Deliverable / validation criterion |
 |---|------|------------------------------------|
@@ -150,7 +150,7 @@ prioritized and testable **tasks**, and spells out the **collaborations** betwee
 
 ### 5.3 Area 2 — Mathias Desgranges · Kernel & technical foundations
 
-> `repartitions.txt` scope: *Low-level kernel technical work, other technical work.*
+> `task_split.txt` scope: *Low-level kernel technical work, other technical work.*
 
 | # | Task | Deliverable / validation criterion |
 |---|------|------------------------------------|
@@ -163,7 +163,7 @@ prioritized and testable **tasks**, and spells out the **collaborations** betwee
 
 ### 5.4 Area 3 — Elias Lebrun · High-level system UI (Shell) & integration
 
-> `repartitions.txt` scope: *Technical UI, not low level (shell, etc.).*
+> `task_split.txt` scope: *Technical UI, not low level (shell, etc.).*
 
 | # | Task | Deliverable / validation criterion |
 |---|------|------------------------------------|
@@ -175,7 +175,7 @@ prioritized and testable **tasks**, and spells out the **collaborations** betwee
 
 ### 5.5 Area 4 — Rayan Benhabiles · Dynamic monitoring & optimization AI
 
-> `repartitions.txt` scope: *Technical UI for dynamic memory (task/performance manager with optimized memory and CPU/GPU/RAM/storage stats), optimization AI.*
+> `task_split.txt` scope: *Technical UI for dynamic memory (task/performance manager with optimized memory and CPU/GPU/RAM/storage stats), optimization AI.*
 
 | # | Task | Deliverable / validation criterion | Pair |
 |---|------|------------------------------------|------|
@@ -301,7 +301,7 @@ unsuitable for an educational project.
 
 ## Sources & references
 
-- Base split: `docs/eip/repartitions.txt`
+- Base split: `docs/eip/task_split.txt`
 - Internal documents: `docs/dossiers/` (Dossiers 1 to 5)
 - Presentations: `docs/presentations/FerrumOS_Presentations_Summary.md`
 - PoCs: `POC/ferrumos_PoC`, `POC/ferrum_Poc_adaptative_sheduller`, `POC/ferrum_Poc_graphic`
