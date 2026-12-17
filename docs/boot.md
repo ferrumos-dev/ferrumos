@@ -1,232 +1,243 @@
-# Démarrer et vérifier FerrumOS
+# Booting and verifying FerrumOS
 
-Le noyau du projet racine démarre dans QEMU, affiche une console texte dans le
-framebuffer et reçoit les touches d'un clavier PS/2. Le code exécuté vient de
-`src/` ; aucun exécutable des PoC n'est utilisé pour construire cette image.
+The kernel in the root project boots in QEMU, displays a text console in the
+framebuffer and reads a PS/2 keyboard. The image uses the code in `src/`.
+The build uses no executables from the proofs of concept (PoCs).
 
-La console affiche les caractères saisis et permet de corriger une ligne.
-Le chemin de démarrage initialise aussi le tas réutilisable et le timer
-périodique. Le parser de commandes de shell reste à intégrer.
+The console echoes typed characters and lets you edit a line. The boot sequence
+also initializes the reusable heap and periodic timer. The shell command parser
+still needs to be integrated.
 
-## Préparer les outils
+## Set up the tools
 
-Installer `rustup`, Python **3.11 ou plus récent** et QEMU x86_64. Depuis la racine
-du dépôt, préparer les chaînes épinglées :
+Install `rustup`, Python **3.11 or later** and QEMU for x86_64. From the
+repository root, install the pinned toolchains.
 
 ```sh
 rustup toolchain install 1.94.0 --profile minimal --component rustfmt,clippy --target x86_64-unknown-none
 rustup toolchain install nightly-2026-03-07 --profile minimal --component rust-src,llvm-tools-preview,rustfmt,clippy
 ```
 
-La première construction télécharge également les dépendances verrouillées dans
-les deux `Cargo.lock`. Elle nécessite le réseau. Les versions ont des rôles
-distincts :
+The first build needs network access to download the dependencies pinned in
+both `Cargo.lock` files. Each toolchain has a specific role.
 
-| Composant | Chaîne et dépendances |
+| Component | Toolchain and dependencies |
 | --- | --- |
-| Bibliothèque et noyau dans `src/` | Rust `1.94.0`, cible intégrée `x86_64-unknown-none` |
-| Interface de démarrage du noyau | `bootloader_api = 0.11.15` |
-| Constructeur d'image hôte dans `tools/image-builder/` | `nightly-2026-03-07`, `bootloader = 0.11.15`, support BIOS uniquement |
-| Affichage et décodage clavier | `font8x8 = 0.3.1`, `pc-keyboard = 0.7.0` |
-| Pages du tas et sections critiques | `x86_64 = 0.15.5`, `spin = 0.12.3`, crate locale `ferrum_alloc` |
+| Library and kernel in `src/` | Rust `1.94.0`, built-in target `x86_64-unknown-none` |
+| Kernel boot interface | `bootloader_api = 0.11.15` |
+| Host image builder in `tools/image-builder/` | `nightly-2026-03-07`, `bootloader = 0.11.15`, BIOS support only |
+| Display and keyboard decoding | `font8x8 = 0.3.1`, `pc-keyboard = 0.7.0` |
+| Heap pages and critical sections | `x86_64 = 0.15.5`, `spin = 0.12.3`, local `ferrum_alloc` crate |
 
-Le constructeur d'image possède son propre manifeste, lockfile et fichier de
-chaîne Rust. Il est exclu du workspace racine, comme les PoC, `libs/ferrum_alloc`
-et le banc `research/heap-allocator/bench`. Les commandes du lanceur sélectionnent
-explicitement la chaîne attendue pour chaque étape ; une chaîne héritée du terminal
-ne remplace pas celle du noyau ou du constructeur.
+The image builder has its own manifest, lockfile and Rust toolchain file. The
+root workspace excludes the builder, the PoCs, `libs/ferrum_alloc` and the
+benchmark in `research/heap-allocator/bench`. The launcher selects the required
+toolchain at each step. A toolchain inherited from the shell cannot override
+the kernel or builder toolchain.
 
-Sur Linux, installer le paquet `qemu-system-x86` de la distribution. Sous Windows,
-le lanceur cherche `qemu-system-x86_64` dans `PATH`, puis à l'emplacement
-`%ProgramFiles%\qemu\qemu-system-x86_64.exe`. Pour une installation différente,
-définir la variable `QEMU` avec le chemin de l'exécutable, sans arguments :
+On Linux, install your distribution's `qemu-system-x86` package. On Windows,
+the launcher looks for `qemu-system-x86_64` in `PATH`, then checks
+`%ProgramFiles%\qemu\qemu-system-x86_64.exe`. If you installed QEMU elsewhere,
+set `QEMU` to the path of the executable without any arguments.
 
 ```powershell
-$env:QEMU = 'D:\Outils\qemu\qemu-system-x86_64.exe'
+$env:QEMU = 'D:\Tools\qemu\qemu-system-x86_64.exe'
 ```
 
-Sur un système POSIX :
+On POSIX systems, use `export`.
 
 ```sh
-export QEMU=/chemin/vers/qemu-system-x86_64
+export QEMU=/path/to/qemu-system-x86_64
 ```
 
-## Construire et lancer
+## Build and run
 
-Depuis la racine du dépôt :
+Run these commands from the repository root.
 
 ```sh
 python scripts/boot.py build
 python scripts/boot.py run
 ```
 
-Utiliser `python3` si c'est le nom de Python 3 sur le poste. `build` construit le
-noyau puis l'image `target/boot/ferrumos-bios.img`. `run` reconstruit également
-l'image avant de lancer QEMU. Une étape en échec interrompt la commande ; le lanceur
-ne réutilise pas une ancienne image après une erreur de compilation.
+Use `python3` if that is the name of the Python 3 executable on your system.
+`build` builds the kernel and then writes the image to
+`target/boot/ferrumos-bios.img`. The `run` command also rebuilds the image
+before starting QEMU. If any step fails, the launcher stops. It never falls
+back to an older image after a compilation error.
 
-La fenêtre affiche la version de FerrumOS et une invite `>`. Cliquer à l'intérieur
-pour saisir du texte. `Ctrl+Alt` libère la capture clavier/souris de QEMU.
+The QEMU window shows the FerrumOS version and a `>` prompt. Click inside the
+window to type. Press `Ctrl+Alt` to release the keyboard and mouse from QEMU.
 
-| Saisie | Comportement |
+| Input | Behavior |
 | --- | --- |
-| Lettres et symboles | Disposition **AZERTY française**, caractères UTF-8 affichables, Shift, Caps Lock et AltGr |
-| Retour arrière | Retire le dernier caractère complet, y compris un caractère accentué |
-| Échap | Efface la ligne en cours |
-| Entrée | Termine la ligne, écrit son contenu dans le journal série et affiche une nouvelle invite |
-| Ligne pleine | Les caractères supplémentaires sont ignorés ; les caractères déjà saisis restent intacts |
+| Letters and symbols | **French AZERTY** layout, printable UTF-8 characters, Shift, Caps Lock and AltGr |
+| Backspace | Removes the last complete character, including an accented character |
+| Escape | Clears the current line |
+| Enter | Finishes the line, writes its contents to the serial log and displays a new prompt |
+| Full line | Ignores further characters and preserves the text already entered |
 
-La ligne contient au maximum **128 octets UTF-8**, donc éventuellement moins de
-128 caractères. Les touches de navigation, raccourcis de contrôle et touches de
-fonction ne sont pas interprétés comme des commandes. La console ne traite pas
-les touches mortes/compositions. Tab n'insère pas de caractère dans la ligne.
-La disposition US existe dans l'API du pilote ; le démarrage sélectionne AZERTY.
-La police couvre ASCII et Latin-1. Un autre caractère, comme le symbole euro,
-apparaît comme `?` à l'écran tout en restant intact dans la ligne UTF-8 et le
-journal série.
+The line holds up to **128 UTF-8 bytes**, which can be fewer than 128
+characters. The console does not interpret navigation keys, control shortcuts
+or function keys as commands. It does not handle dead keys or character
+composition. Tab inserts no character. The driver API also supports a US layout,
+but the boot sequence selects AZERTY. The font covers ASCII and Latin-1.
+Other characters, such as the euro sign, appear as `?` on screen and remain
+intact in the UTF-8 line and serial log.
 
-## Chemin de démarrage
+## Boot sequence
 
 ```text
 scripts/boot.py
-  -> noyau ELF : src/main.rs, compilé avec Rust 1.94.0
-  -> image BIOS : tools/image-builder, compilé avec la nightly épinglée
+  -> ELF kernel from src/main.rs, built with Rust 1.94.0
+  -> BIOS image from tools/image-builder, built with the pinned nightly
   -> QEMU -> bootloader 0.11.15 -> BootInfo -> boot::run
-  -> COM1 -> carte mémoire physique -> pages du tas -> vérification allocate/free
-  -> framebuffer -> clavier PS/2 -> exécuteur coopératif -> IDT et PIC/PIT
-  -> activation IF -> tâches de saisie et diagnostic -> attente du timer
+  -> COM1 -> physical memory map -> heap pages -> allocate/free check
+  -> framebuffer -> PS/2 keyboard -> cooperative executor -> IDT and PIC/PIT
+  -> enable IF -> input and diagnostic tasks -> wait for the timer
 ```
 
-Le bootloader fournit le contexte initial, la pile, la carte mémoire, le mapping
-physique demandé dans `BootloaderConfig` et le framebuffer. `src/main.rs` déclare
-l'ABI attendue par `bootloader_api`, ainsi que
-le traitement terminal des paniques. `src/boot/runtime.rs` possède les pilotes
-pendant toute la boucle d'entrée.
+The bootloader supplies the initial execution context, stack, memory map,
+physical memory mapping requested in `BootloaderConfig` and framebuffer.
+`src/main.rs` declares the ABI that `bootloader_api` expects and defines the
+panic handler that halts execution. `src/boot/runtime.rs` owns the drivers
+throughout the input loop.
 
-- COM1 émet à **115200 bauds, 8 bits, sans parité, 1 bit d'arrêt**. Les attentes
-  matérielles sont bornées et les fins de ligne série utilisent CRLF.
-- La console framebuffer valide format, dimensions, stride et longueur avant
-  d'écrire. Elle prend en charge RGB, BGR et niveaux de gris 8 bits, avec défilement
-  et effacement du caractère précédent.
-- Le pilote PS/2 configure la traduction vers le jeu de scan codes 1, désactive
-  les IRQ clavier/souris et le port souris, puis active la saisie clavier. Ses
-  attentes et tentatives de commande sont bornées.
-- Le tas mappe 1 Mio à `0x4444_4444_0000` à partir de frames utilisables entières.
-  `LinkedListHeap` réutilise et fusionne les blocs libérés. Les allocations sont
-  des handles RAII, avec restitution automatique au `drop` et relevés cohérents
-  protégés par le même verrou. Les erreurs d'initialisation partielle imposent
-  un redémarrage avant une nouvelle tentative.
-- L'IDT route IRQ0 depuis le PIC maître vers le handler PIT. Seule cette IRQ est
-  démasquée. Le PIT utilise le diviseur `11_932` pour une entrée `1_193_182` Hz.
-  Le handler enregistre un tick puis acquitte le PIC. Le démarrage active IF
-  après cette installation. `sti; hlt` attend ensuite un réveil à chaque tour.
+- COM1 transmits at **115200 baud, 8 data bits, no parity, 1 stop bit**.
+  Hardware waits are bounded. Serial lines end in CRLF.
+- The framebuffer console validates the format, dimensions, stride and buffer
+  length before writing. It supports RGB, BGR and 8-bit grayscale, scrolling
+  and erasing the previous character.
+- The PS/2 driver configures translation to scan code set 1, disables keyboard
+  and mouse IRQs and the mouse port, then enables keyboard input. Both hardware
+  waits and command retries are bounded.
+- The heap maps 1 MiB at `0x4444_4444_0000` using whole usable frames.
+  `LinkedListHeap` reuses and coalesces freed blocks. Each allocation is an
+  RAII handle. Dropping it returns the block to the allocator and leaves the
+  heap mapped. The same lock protects allocations and consistent snapshots.
+  If initialization fails partway through, reboot before trying again.
+- The IDT routes IRQ0 from the master PIC to the PIT handler. IRQ0 is the only
+  unmasked IRQ. The PIT uses divisor `11_932` with a `1_193_182` Hz input.
+  The handler records one tick and acknowledges the PIC. Boot enables the
+  interrupt flag (IF) after this setup. Each loop iteration then uses
+  `sti; hlt` to wait for a wakeup.
 
-Les opérations privilégiées sont encapsulées dans `src/arch/x86_64/` et les
-pilotes, avec leurs préconditions `SAFETY`. Le module portable `kernel` conserve
-son interdiction du code `unsafe`.
+The architecture code in `src/arch/x86_64/` and the drivers encapsulate
+privileged operations and document their `SAFETY` preconditions. The portable
+`kernel` module continues to forbid `unsafe` code.
 
-## Contrôles et preuves
+## Checks and evidence
 
-Le test matériel utilise l'image réelle issue de la même construction :
+The hardware test uses the actual image from the same build.
 
 ```sh
 python scripts/boot.py test --timeout 30
 ```
 
-Le délai de 30 secondes couvre l'exécution et les échanges de vérification avec
-QEMU, après la construction. Le test démarre QEMU sans fenêtre et :
+The 30-second timeout starts after the build and covers execution and all
+verification exchanges with QEMU. The test runs QEMU without a window.
 
-1. attend `FERRUMOS_BOOT_OK`, `MEMORY_MAP_READY`, `HEAP_READY`,
-   `HEAP_ALLOC_FREE_OK`, `DISPLAY_READY`, `KEYBOARD_READY`, `TIMER_READY`, `HEAP_IRQ_SAFE_OK`,
-   `INPUT_TASK_READY` et `KERNEL_PRIORITY_OK`, puis vérifie les totaux mémoire
-   pour la machine de 128 Mio et `HEAP_SAMPLE capacity=1048576 used=0 free=1048576`.
-   Le contrôle noyau alloue deux blocs, écrit et relit leur contenu, vérifie leur
-   indépendance, libère et réutilise un bloc, puis provoque un refus d'allocation
-   trop grande avant de vérifier la récupération complète. Il répète cette
-   vérification après activation des IRQ et contrôle que les verrous ont
-   restauré le drapeau IF de l'appelant avant `HEAP_IRQ_SAFE_OK`.
-2. exige deux lignes `TIMER_SAMPLE` avec des ticks strictement croissants et une
-   conversion en millisecondes conforme à la fraction du PIT. Une IRQ unique ou
-   un compteur figé échoue à ce contrôle.
-3. injecte les touches physiques `t`, `e`, `s`, `x`, Retour arrière, `t`, Entrée
-   via le moniteur QMP ;
-4. attend l'acquittement exact `INPUT_LINE: test`, issu du clavier PS/2 et de la
-   tâche coopérative d'édition exécutée dans le noyau ;
-5. capture le framebuffer et vérifie ses dimensions, sa complétude et la présence
-   de plusieurs couleurs ;
-6. termine QEMU proprement et écrit le verdict.
+1. Wait for `FERRUMOS_BOOT_OK`, `MEMORY_MAP_READY`, `HEAP_READY`,
+   `HEAP_ALLOC_FREE_OK`, `DISPLAY_READY`, `KEYBOARD_READY`, `TIMER_READY`,
+   `HEAP_IRQ_SAFE_OK`, `INPUT_TASK_READY` and `KERNEL_PRIORITY_OK`. Check the
+   physical memory totals for the 128 MiB machine, the `FRAME_USAGE` report
+   and `HEAP_SAMPLE capacity=1048576 used=0 free=1048576`. The kernel allocates
+   two blocks, writes and reads their contents, checks that they are independent,
+   then frees and reuses one block. It requests an oversized allocation to verify
+   that the allocator rejects it and checks that all heap capacity is available
+   again. It repeats the check with IRQs enabled and verifies that the locks
+   restored the caller's IF state before reporting `HEAP_IRQ_SAFE_OK`.
+2. Require two `TIMER_SAMPLE` lines with strictly increasing ticks and
+   milliseconds. Each conversion must match the PIT frequency ratio. A single
+   IRQ or a stalled counter fails this check.
+3. Inject the physical keys `t`, `e`, `s`, `x`, Backspace, `t` and Enter through
+   the QMP monitor.
+4. Wait for the exact acknowledgment `INPUT_LINE: test` from the PS/2 keyboard
+   and the kernel's cooperative line editor task.
+5. Capture the framebuffer. Check its dimensions, confirm the image is complete
+   and verify that it contains multiple colors.
+6. Shut down QEMU cleanly and record the result.
 
-Une panique, un marqueur manquant, une image uniforme, une fermeture prématurée
-de QEMU ou un délai dépassé font échouer la commande. Le contrôle de l'image
-détecte un écran vide ; il ne constitue pas une reconnaissance de texte ni une
-validation de la lisibilité de tous les glyphes.
+The test requires exactly one complete `FRAME_USAGE` line. The heap frame count
+multiplied by 4,096 must match the heap capacity in bytes. Heap frames, page
+table frames and remaining frames must add up to the usable frame count from
+`MEMORY_USABLE`. The launcher writes these counts to `boot_frames.heap_frames`,
+`boot_frames.page_table_frames` and `boot_frames.remaining_frames` in
+`summary.json`.
 
-Les tests Rust sur l'hôte couvrent les limites du framebuffer, le défilement,
-l'effacement, les dispositions et modificateurs clavier, les erreurs PS/2 et la
-ligne UTF-8. Ils couvrent aussi les erreurs de carte mémoire, les invariants des
-relevés, les priorités, l'ordre FIFO, le blocage/réveil des tâches et les compteurs.
-Les tests hôte du tas utilisent une région possédée pour vérifier allocation,
-zéro-initialisation, libération, réutilisation, épuisement et refus d'une seconde
-initialisation. Les conversions d'horloge couvrent les paramètres invalides et
-les bornes arithmétiques.
-Les tests Python contrôlent notamment le lanceur et ses chemins
-d'échec. Les commandes figurent dans le [README](../README.md#quality-checks).
+One local QEMU run reported **30,923 usable frames**. The heap used 256 frames
+and its page tables used 3, leaving 30,664 frames. The serial log recorded
+`FRAME_USAGE heap=256 tables=3 remaining=30664`. These counts depend on the
+boot memory map. Dropping all allocated blocks restored the full 1 MiB of
+free heap space while the physical frames remained mapped.
 
-Le [workflow racine](../.github/workflows/kernel.yml) exécute ces contrôles sur
-Linux et conserve les fichiers de diagnostic. Les contrôles historiques du tas et
-du PoC scheduler gardent leur [workflow séparé](../.github/workflows/kernel-tests.yml).
+A panic, a missing marker, a uniform image, an early QEMU exit or a timeout
+fails the command. The image check detects a blank screen. It does not
+recognize text or verify that every glyph is legible.
+
+Rust host tests cover framebuffer bounds, scrolling, erasure, keyboard layouts
+and modifiers, PS/2 errors and the UTF-8 line buffer. They also cover memory
+map errors, snapshot invariants, priorities, FIFO ordering, task blocking and
+wakeup, and counters. Host heap tests use an owned region to check allocation,
+zero-initialization, release, reuse, exhaustion and rejection of a second
+initialization. Clock conversion tests cover invalid parameters and arithmetic
+limits. Python tests cover the launcher and its failure paths. See the
+[README](../README.md#quality-checks) for the commands.
+
+The [root workflow](../.github/workflows/kernel.yml) runs these checks on Linux
+and retains the diagnostic files. The historical heap and scheduler PoC checks
+keep their [separate workflow](../.github/workflows/kernel-tests.yml).
 
 ## Diagnostics
 
-Les fichiers générés restent dans `target/`, ignoré par Git.
+Generated files stay under `target/`, which Git ignores.
 
-| Fichier | Contenu |
+| File | Contents |
 | --- | --- |
-| `target/boot/build.log` | Commandes et sorties de construction du noyau et de l'image |
-| `target/boot/ferrumos-bios.img` | Image BIOS à lancer, publiée seulement après construction réussie |
-| `target/boot/serial.log` | Journal série d'une session interactive `run` |
-| `target/boot/results/serial.log` | Journal série du test automatisé |
-| `target/boot/results/qemu.stderr.log` | Sortie et erreurs de QEMU pendant le test |
-| `target/boot/results/screen.ppm` | Capture framebuffer utilisée pour la vérification |
-| `target/boot/results/summary.json` | Verdict, empreinte SHA-256 de l'image, commande QEMU, délai, durée, mémoire physique, relevé du tas, deux observations du timer et framebuffer |
+| `target/boot/build.log` | Kernel and image build commands and output |
+| `target/boot/ferrumos-bios.img` | Bootable BIOS image, published only after a successful build |
+| `target/boot/serial.log` | Serial log from an interactive `run` session |
+| `target/boot/results/serial.log` | Serial log from the automated test |
+| `target/boot/results/qemu.stderr.log` | QEMU output and errors during the test |
+| `target/boot/results/screen.ppm` | Framebuffer capture used for verification |
+| `target/boot/results/summary.json` | Result, image SHA-256 digest, QEMU command, timeout, duration, physical memory, `boot_frames` counts, heap sample, two timer observations and framebuffer dimensions |
 
-Pour une PR, joindre les diagnostics de la révision testée ou le lien de l'artefact
-CI. Un succès de compilation seul ne prouve pas que les pilotes fonctionnent.
-Les journaux d'une ancienne image ne remplacent pas une nouvelle exécution après
-modification du démarrage ou des pilotes.
+For a pull request, attach diagnostics from the tested revision or link to the
+CI artifact. A successful build alone cannot establish that the drivers work.
+After changing boot code or drivers, run the test again. Logs from an older
+image cannot substitute for a fresh run.
 
-## Interfaces pour la suite du projet
+## Integration interfaces
 
-| Responsable | Point d'intégration |
+| Owner | Integration point |
 | --- | --- |
-| Benjamin | `src/boot/` conserve l'ordre d'initialisation ; `TextConsole`, `SerialPort` et `Ps2Keyboard` possèdent leurs ressources. Les accès aux ports passent par `arch::x86_64::io`. |
-| Elias | Consommer `InputEvent` et `InputLine<N>` pour le futur shell, puis utiliser `core::fmt::Write` pour les sorties. Le parser ne doit pas relire directement les ports clavier. |
-| Mémoire et timer | `arch::x86_64::memory::heap()` rend le tas initialisé. Ses allocations sont possédées et libérées au `drop`. L'adaptateur timer possède l'IDT et les PIC/PIT. Étendre les IRQ après définition de leurs propriétaires et de leur acquittement. |
-| Monitoring | Importer `kernel::memory::MemoryReporter` et lire `heap.memory_snapshot()`. `heap.stats()` expose aussi les tailles demandées vivantes, allocations et échecs. Capturer `arch::x86_64::interrupts::clock_snapshot()` une fois et ajouter son total au relevé avec `executor.counters().with_timer_ticks(clock.ticks())`. Utiliser la fréquence d'entrée et le diviseur du même échantillon pour afficher la durée hors IRQ et hors verrou. |
+| Benjamin | `src/boot/` controls initialization order. `TextConsole`, `SerialPort` and `Ps2Keyboard` own their resources. Port access goes through `arch::x86_64::io`. |
+| Elias | Use `InputEvent` and `InputLine<N>` for the future shell and `core::fmt::Write` for output. The parser must never read keyboard ports directly. |
+| Memory and timer | `arch::x86_64::memory::heap()` returns the initialized heap. Allocations are owned and released on `drop`. The timer adapter owns the IDT and PIC/PIT. Define who owns and acknowledges each additional IRQ before enabling it. |
+| Monitoring | Import `kernel::memory::MemoryReporter` and read `heap.memory_snapshot()`. `heap.stats()` also reports live requested bytes, allocations and failures. Read `heap.boot_frame_usage()` for the physical frames used at boot. Capture `arch::x86_64::interrupts::clock_snapshot()` once and add its total to the snapshot with `executor.counters().with_timer_ticks(clock.ticks())`. Use the input frequency and divisor from that same sample to display elapsed time outside the IRQ handler and after releasing the lock. |
 
-`Ps2Keyboard::poll_event` consomme au plus un octet disponible par appel et produit
-des événements typés. Le décodage clavier et `InputLine` sont réutilisables sans
-accès matériel. `TextConsole` implémente `core::fmt::Write` sur un emprunt mutable
-du framebuffer ; transmettre cet emprunt ou une interface de sortie explicite
-aux consommateurs plutôt que créer un second propriétaire global.
+`Ps2Keyboard::poll_event` consumes at most one available byte per call and
+produces typed events. The keyboard decoder and `InputLine` can be reused
+without hardware access. `TextConsole` implements `core::fmt::Write` through a
+mutable borrow of the framebuffer. Pass that borrow or an explicit output
+interface to consumers to avoid creating a second global owner.
 
-## Périmètre actuel
+## Current scope
 
-La configuration de référence est **BIOS, machine QEMU `pc`, accélération TCG,
-un CPU, 128 Mio de RAM et affichage `std`**. Le clavier reste scruté par les tâches
-coopératives, tandis que le timer réveille le CPU en attente. Les sections
-critiques préservent l'état antérieur d'IF. Le handler timer garde les allocations,
-verrous et sorties console dans l'exécution normale.
+The reference configuration uses **BIOS, QEMU machine `pc`, TCG acceleration,
+one CPU, 128 MiB of RAM and `std` video**. Cooperative tasks poll the keyboard
+while the timer wakes the idle CPU. Critical sections preserve the previous
+IF state. Allocation, locking and console output stay in normal execution
+outside the timer handler.
 
-Le noyau exécute les fonctions de tâches sur une pile partagée. Le tas a une
-capacité fixe de 1 Mio. Sa mesure `used` inclut l'arrondi et l'alignement, tandis
-que `HeapStats::live_bytes` suit les tailles demandées encore vivantes. La durée
-du timer est dérivée des IRQ livrées, avec arrondi à la milliseconde inférieure.
-La préemption, les piles de tâche indépendantes, le shell à commandes, les services
-de fichiers/réseau, l'UEFI, le multiprocesseur et le matériel réel demandent des
-scénarios supplémentaires.
+The kernel runs task functions on a shared stack. The heap has a fixed capacity
+of 1 MiB. Its `used` measurement includes rounding and alignment, while
+`HeapStats::live_bytes` tracks requested bytes in live allocations. Timer
+duration derives from delivered IRQs and rounds down to whole milliseconds.
+Preemption, independent task stacks, a command shell, file and network
+services, UEFI, multiprocessing and real hardware all require additional
+test scenarios.
 
-Références techniques : [API de démarrage](https://docs.rs/bootloader_api/0.11.15/bootloader_api/),
-[constructeur BIOS](https://docs.rs/bootloader/0.11.15/bootloader/),
-[décodage PS/2](https://docs.rs/pc-keyboard/0.7.0/pc_keyboard/)
-et [architecture du projet](./architecture.md).
+Technical references include the [boot API](https://docs.rs/bootloader_api/0.11.15/bootloader_api/),
+[BIOS builder](https://docs.rs/bootloader/0.11.15/bootloader/),
+[PS/2 decoder](https://docs.rs/pc-keyboard/0.7.0/pc_keyboard/)
+and [project architecture](./architecture.md).

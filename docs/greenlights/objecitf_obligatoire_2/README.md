@@ -1,16 +1,16 @@
-# Objectif obligatoire 2 · Architecture et fiabilité
+# Mandatory objective 2 · Architecture and reliability
 
-| Document | Usage | PDF de la fiche |
+| Document | Purpose | PDF |
 | --- | --- | --- |
-| [Note de décision (PDF)](./pdf/01_FerrumOS_Note_de_decision.pdf) | Comparatif et choix d’architecture à discuter | |
-| [Architecture et interfaces T02/T04 (PDF)](./pdf/02_FerrumOS_Architecture_T02_T04.pdf) | Schémas C4, carte du code, données et flux à relire | |
-| [Contrats du noyau](./md/contrats_noyau.md) | Interfaces, unités, résultats et responsabilités | [PDF](./pdf/contrats_noyau.pdf) |
-| [Normes Rust et qualité](./md/normes_rust.md) | Formatage, Clippy, erreurs, documentation et revue | [PDF](./pdf/normes_rust.pdf) |
-| [Norme de commentaires du code](./md/norme_de_commentaires.md) · [OpenDocument](./norme_de_commentaires.odt) | Rédiger en anglais les commentaires de module, les contrats et les justifications `SAFETY` | [PDF](./pdf/norme_de_commentaires.pdf) |
-| [CI et livraison](./md/ci_cd.md) | Configuration du pipeline, contrôles et artefacts | [PDF](./pdf/ci_cd.pdf) |
-| [Stratégie de tests](./md/strategie_de_tests.md) | Tests archivés, scénarios intégrés et suivi des régressions | [PDF](./pdf/strategie_de_tests.pdf) |
-| [Automatisation des tests noyau sous QEMU](./md/automatisation_tests_qemu.md) | Images de test, résultats, comparaison à la baseline et historique en CI | |
-| [Exploitation sous QEMU](./md/exploitation_qemu.md) | Démarrage, traces, diagnostic et reproduction | [PDF](./pdf/exploitation_qemu.pdf) |
-| [Registre des décisions](./md/registre_decisions.md) | Propositions, alternatives et modèle à compléter en revue | [PDF](./pdf/registre_decisions.pdf) |
+| [Decision brief (PDF)](./pdf/01_FerrumOS_Note_de_decision.pdf) | Compare architectures and discuss the proposed design | |
+| [T02/T04 architecture and interfaces (PDF)](./pdf/02_FerrumOS_Architecture_T02_T04.pdf) | Review the C4 diagrams, code map, data model and flows | |
+| [Kernel contracts](./md/contrats_noyau.md) | Check interfaces, units, return values and responsibilities | [PDF](./pdf/contrats_noyau.pdf) |
+| [Rust standards and code quality](./md/normes_rust.md) | Apply formatting, Clippy, error handling, documentation and review rules | [PDF](./pdf/normes_rust.pdf) |
+| [Code commenting standard](./md/norme_de_commentaires.md) · [OpenDocument](./norme_de_commentaires.odt) | Write module comments, contracts and `SAFETY` justifications in English | [PDF](./pdf/norme_de_commentaires.pdf) |
+| [Continuous integration and delivery](./md/ci_cd.md) | Configure the pipeline, checks and artifacts | [PDF](./pdf/ci_cd.pdf) |
+| [Test strategy](./md/strategie_de_tests.md) | Review archived tests, integration scenarios and regression tracking | [PDF](./pdf/strategie_de_tests.pdf) |
+| [Automating kernel tests in QEMU](./md/automatisation_tests_qemu.md) | Run test images, compare results against the baseline and keep a CI history | |
+| [Running FerrumOS in QEMU](./md/exploitation_qemu.md) | Boot an image, collect traces, diagnose failures and reproduce them | [PDF](./pdf/exploitation_qemu.pdf) |
+| [Decision log](./md/registre_decisions.md) | Review proposals and alternatives and complete the decision template | [PDF](./pdf/registre_decisions.pdf) |
 
-[Retour à l’index Greenlight](../README.md)
+[Back to the Greenlight index](../README.md)

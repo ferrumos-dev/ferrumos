@@ -1,34 +1,34 @@
-# FerrumOS — Norme de commentaires du code
+# FerrumOS code commenting standard
 
-Objectif obligatoire 2 · Qualité et maintenabilité du code · 2 décembre 2026
+Mandatory objective 2 · Code quality and maintainability · December 2, 2026
 
-**Tous les commentaires du code FerrumOS doivent être en anglais.** Le guide est en français. Ses exemples utilisent des phrases anglaises courtes pour qu’un contributeur puisse les reprendre.
+**Write all FerrumOS code comments in English.** This guide uses short English sentences that contributors can adapt to their own code.
 
-Un lecteur qui débute en Rust doit pouvoir comprendre ce que le fichier fait, comment ses étapes s’enchaînent et ce qu’il doit préserver en modifiant le code. **Commente chaque partie logique qui nécessite une explication.** Une affectation ou un retour évident se lit directement dans le code.
+A reader new to Rust should understand what the file does, how its steps fit together and what must stay true when the code changes. **Comment each logical section that needs an explanation.** Straightforward assignments and return statements usually speak for themselves.
 
-## Quel commentaire utiliser
+## Which comment to use
 
-| Format | Emplacement | Information à donner |
+| Format | Where to put it | What to explain |
 | --- | --- | --- |
-| `//!` | En tête d’un fichier qui définit un module Rust | Son rôle, sa place dans le noyau et, si nécessaire, la règle de fonctionnement commune à ses fonctions. |
-| `///` | Juste avant un élément public ou une fonction interne dont le contrat est important | Ce que l’appelant obtient, les unités, les effets de bord, les limites et les cas d’échec utiles. Cette documentation est lue par Rustdoc. |
-| `//` | Au-dessus d’une étape de code ou d’un groupe d’instructions | La raison d’un ordre, d’une condition, d’un verrou ou d’un cas particulier. |
-| `// SAFETY:` | Juste avant le bloc `unsafe` ou l’implémentation `unsafe` | La condition qui rend l’opération valide ici et la manière dont elle est garantie. |
-| Commentaire de test | Au-dessus d’un scénario dont l’intention mérite une explication | Le comportement que le test protège et ce qui constituerait une régression. |
+| `//!` | At the top of a file that defines a Rust module | The module's role, its place in the kernel and any rules shared by its functions. |
+| `///` | Immediately before a public item or an internal function with an important contract | What the caller gets, units, side effects, limits and relevant failure cases. Rustdoc reads this documentation. |
+| `//` | Above a step or group of statements | Why the code uses a particular order, condition, lock or special case. |
+| `// SAFETY:` | Immediately before the `unsafe` block or `unsafe` implementation | What makes the operation valid here and how the code guarantees it. |
+| Test comment | Above a scenario whose purpose needs clarification | The behavior the test protects and what would count as a regression. |
 
-Un `#[cfg(...)]` sélectionne le code selon la cible ou la configuration. Explique son rôle lorsque cette distinction change la lecture du fichier, par exemple si une opération n’existe que dans le noyau exécuté sans système hôte. Dans un fichier Python ou assembleur, utilise la syntaxe de commentaire du langage et applique la même règle d’anglais.
+`#[cfg(...)]` selects code based on the target or configuration. Explain its role when the distinction affects how someone reads the file, for example when an operation exists only in the kernel running without a host OS. In Python and assembly files, use the language's own comment syntax and follow the same English-language rule.
 
-## Lire un fichier du haut vers le bas
+## Reading a file from top to bottom
 
-1. **Commence par le rôle.** En une ou deux phrases, indique ce que le module produit ou possède. Dans un module mémoire, précise par exemple s’il mesure le tas ou s’il attribue des blocs.
-2. **Décris l’interface.** Commence par un verbe simple comme `Returns`, `Reads`, `Validates` ou `Releases`. Précise les unités et le sens des valeurs particulières. `Option` indique qu’une valeur peut être absente. `Result` distingue un succès d’une erreur à traiter. Ajoute `# Errors`, `# Panics` ou `# Safety` lorsque le contrat le demande.
-3. **Explique les étapes difficiles.** Si l’ordre compte, dis pourquoi. Si une valeur est vérifiée avant un calcul, dis quelle erreur la vérification évite. Si deux valeurs doivent venir de la même lecture, dis ce qui pourrait changer entre deux lectures.
-4. **Précise les conséquences.** En cas d’échec, indique ce que l’appelant peut faire et l’état du système après l’échec si ce comportement est important. Pour un verrou ou une interruption, indique qui accède à l’état partagé et à quel moment.
-5. **Relis pour quelqu’un de nouveau.** Développe les sigles au premier emploi quand ils sont nécessaires. Par exemple, `interrupt request (IRQ)` désigne un signal qu’un périphérique envoie au processeur.
+1. **Start with the module's role.** In one or two sentences, explain what it produces or owns. For example, say whether a memory module measures heap usage or allocates blocks.
+2. **Describe the interface.** Start with a simple verb such as `Returns`, `Reads`, `Validates` or `Releases`. Explain units and special values. `Option` means a value may be absent. `Result` distinguishes success from an error the caller must handle. Add `# Errors`, `# Panics` or `# Safety` when the contract calls for it.
+3. **Explain difficult steps.** If order matters, say why. If the code checks a value before a calculation, explain which error that prevents. If two values must come from the same observation, describe what might change between reads.
+4. **Describe the consequences.** When failure behavior matters, explain what the caller can do and the state the system is in after the failure. For locks and interrupts, identify who accesses shared state and when.
+5. **Read it as a newcomer would.** Spell out necessary abbreviations on first use. For example, an `interrupt request (IRQ)` is a signal that a device sends to the processor.
 
-## Exemple complet pour un petit module
+## A complete example for a small module
 
-Ce modèle illustre la différence entre le rôle du fichier, le contrat d’une fonction et la raison d’une étape interne.
+This example shows how to describe the file's purpose, the function's contract and the reason for an internal step.
 
 ```rust
 //! Checks memory usage samples and reports free space in bytes.
@@ -49,11 +49,11 @@ pub fn free_bytes(capacity_bytes: u64, used_bytes: u64) -> Option<u64> {
 }
 ```
 
-Le lecteur n’a pas besoin de connaître les détails de l’allocateur pour comprendre les entrées, la règle de validité et le sens du résultat. Le mot *underflow* signifie ici que la soustraction produirait un résultat négatif alors que `u64` représente uniquement des entiers non négatifs.
+A reader can understand the inputs, the validity check and the result without knowing the allocator's internals. Here, *underflow* means that subtraction would yield a negative result, but `u64` represents only nonnegative integers.
 
-## Règle pour le code bas niveau
+## Low-level code
 
-Le titre `# Safety` documente ce que **l’appelant** doit garantir avant d’appeler une fonction `unsafe`. Le commentaire `// SAFETY:` documente pourquoi **l’opération dans le bloc** est valide. Pour un accès mémoire, nomme les conditions pertinentes, par exemple l’alignement, la validité de l’adresse et la durée de l’accès. Pour un registre matériel ou une interruption, précise le contexte et le propriétaire de la ressource.
+The `# Safety` heading documents what **the caller** must guarantee before calling an `unsafe` function. A `// SAFETY:` comment explains why **the operation inside the block** is valid. For memory access, identify relevant conditions such as alignment, address validity and access duration. For a hardware register or interrupt, specify the context and who owns the resource.
 
 ```rust
 /// Reads one initialized 32-bit value from a raw pointer.
@@ -70,19 +70,19 @@ pub unsafe fn read_sample(address: *const u32) -> u32 {
 }
 ```
 
-En revue, cherche **la raison vérifiable**. `// SAFETY: This is safe.` ne précise ni la condition à vérifier ni ce qui la garantit. Si plusieurs opérations partagent le même bloc, justifie les conditions nécessaires à chacune.
+During review, look for **a reason you can verify**. `// SAFETY: This is safe.` leaves both the required condition and its guarantee unspecified. If a block contains several operations, justify the conditions each one needs.
 
-## Exemples courts pour le noyau
+## Short kernel examples
 
-| Partie à expliquer | Exemple en anglais |
+| Topic | Example comment |
 | --- | --- |
-| Démarrage | `// Install the interrupt handler before enabling interrupts so the CPU has a valid entry point.` |
-| Mémoire | `// Count whole pages only. A partial page can overlap a reserved area.` |
-| Timer et statistiques | `// Read the tick count once so uptime and the displayed count use the same observation.` |
-| Ordonnancement | `// Keep tasks with the same priority in arrival order so their selection is predictable.` |
+| Boot | `// Install the interrupt handler before enabling interrupts so the CPU has a valid entry point.` |
+| Memory | `// Count whole pages only. A partial page can overlap a reserved area.` |
+| Timer and statistics | `// Read the tick count once so uptime and the displayed count use the same observation.` |
+| Scheduling | `// Keep tasks with the same priority in arrival order so their selection is predictable.` |
 | Tests | `// Zero is a valid measurement. An absent sample must be reported separately.` |
 
-Voici une comparaison simple pour décider si un commentaire mérite sa place.
+Compare these two versions to decide whether a comment adds useful information.
 
 ```rust
 // Add one to the counter.
@@ -92,24 +92,24 @@ let next = ticks.saturating_add(1);
 let next = ticks.saturating_add(1);
 ```
 
-La deuxième version explique le choix de `saturating_add`. Dans le fichier, on garde cette version au-dessus d’une seule instruction.
+The second version explains why the code uses `saturating_add`. In the actual file, keep that comment above a single copy of the statement.
 
-## Vérification en revue
+## Review checklist
 
-- [ ] Les commentaires du code, tests compris, sont en anglais simple et suivent le comportement actuel.
-- [ ] Le rôle du fichier et le contrat des interfaces utilisées sont lisibles avec les noms du code et les commentaires.
-- [ ] Les commentaires précisent les unités, les cas limites et l’ordre des opérations lorsque cela change le résultat.
-- [ ] Chaque bloc ou implémentation `unsafe` a une justification locale et les fonctions `unsafe` exposées décrivent les obligations de l’appelant.
-- [ ] Un lecteur peut reformuler la raison des étapes clés et indiquer le test qui protège le comportement.
+- [ ] All code comments, including test comments, use plain English and describe current behavior.
+- [ ] Names and comments make the file's role and interface contracts clear.
+- [ ] Comments specify units, edge cases and operation order whenever they affect the result.
+- [ ] Every `unsafe` block or implementation has a local justification. Exposed `unsafe` functions document the caller's obligations.
+- [ ] A reader can explain the reason for each key step and identify the test that protects the behavior.
 
-Le noyau racine active les lints `missing_docs`, `unsafe_op_in_unsafe_fn` et `clippy::undocumented_unsafe_blocks`. La CI lance Clippy et Rustdoc. Ces contrôles détectent certaines omissions. En revue, vérifie aussi que l’explication est exacte et que ses conditions sont réellement respectées.
+The root kernel enables the `missing_docs`, `unsafe_op_in_unsafe_fn` and `clippy::undocumented_unsafe_blocks` lints. CI runs Clippy and Rustdoc. These checks catch some omissions. During review, also verify that the explanation is accurate and that the code satisfies the stated conditions.
 
-Pour expliquer une décision longue ou un protocole de test, place le détail dans la documentation technique et pointe vers cette référence depuis le commentaire. Mets à jour le commentaire dans la même modification que le code.
+For a lengthy decision or test protocol, put the details in the technical documentation and link to it from the comment. Update the comment in the same change as the code.
 
-## Références
+## References
 
-- [Normes Rust et qualité du code FerrumOS](https://github.com/ferrumos-dev/ferrumos/blob/e24e1fb2368ed505f2735c4b5777ec32f19d9547/docs/greenlights/objecitf_obligatoire_2/md/normes_rust.md)
-- [Lints du noyau FerrumOS](https://github.com/ferrumos-dev/ferrumos/blob/e24e1fb2368ed505f2735c4b5777ec32f19d9547/Cargo.toml#L39-L44)
-- [Recommandations de rédaction Rustdoc](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)
-- [Code unsafe et interfaces sûres](https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html)
-- [Règle Clippy pour les commentaires SAFETY](https://rust-lang.github.io/rust-clippy/master/index.html#undocumented_unsafe_blocks)
+- [FerrumOS Rust standards and code quality](https://github.com/ferrumos-dev/ferrumos/blob/e24e1fb2368ed505f2735c4b5777ec32f19d9547/docs/greenlights/objecitf_obligatoire_2/md/normes_rust.md)
+- [FerrumOS kernel lints](https://github.com/ferrumos-dev/ferrumos/blob/e24e1fb2368ed505f2735c4b5777ec32f19d9547/Cargo.toml#L39-L44)
+- [Rustdoc writing guidelines](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)
+- [Unsafe code and safe interfaces](https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html)
+- [Clippy lint for SAFETY comments](https://rust-lang.github.io/rust-clippy/master/index.html#undocumented_unsafe_blocks)

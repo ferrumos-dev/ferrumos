@@ -1,18 +1,18 @@
-# Contrats du noyau
+# Kernel contracts
 
-Les contrats du noyau définissent les unités, les cas d’erreur et les responsabilités de synchronisation à la frontière entre la logique portable et les adaptateurs matériels. Les signatures de `ferrumos-kernel-core` dans `foundation/` servent de référence pour la couche `no_std` sans `unsafe`.
+Kernel contracts define units, error cases and synchronization responsibilities at the boundary between portable logic and hardware adapters. The `ferrumos-kernel-core` signatures in `foundation/` serve as the reference for the `no_std` layer, which contains no `unsafe` code.
 
-## Interfaces Rust de l’archive
+## Archived Rust interfaces
 
-| Module | Interface | Résultat et cas limites |
+| Module | Interface | Results and edge cases |
 | --- | --- | --- |
-| `memory` | `MemorySnapshot::new(capacity, used)` et `MemoryReporter::memory_snapshot(&self)` | Les valeurs sont en octets (`u64`). Le constructeur renvoie `None` si l’utilisation dépasse la capacité. Le contrat de lecture renvoie `None` si un relevé cohérent est indisponible. `heap_free_bytes()` calcule `capacity − used`. `(0, 0)` est un relevé valide |
-| `ferrum_alloc` (dépôt) | `Heap::init`, `allocate`, `deallocate`, `stats` et `HeapStats` | Tailles en octets (`usize`). `allocate` renvoie un pointeur nul quand la demande ne peut pas être servie, sans paniquer, et incrémente `failed_allocations`. Sur la liste chaînée, `deallocate` refuse sans rien modifier un bloc qui chevauche de la mémoire libre (double libération, mauvais `Layout`) et incrémente `rejected_frees`. Le bump et les blocs fixes ne détectent pas ce cas. `init` et `deallocate` sont `unsafe` : la région est réservée à l’allocateur et `ptr` provient du même tas avec le même `Layout`. Aucun allocateur ne prend de verrou, l’appelant sérialise. Sur la liste chaînée, une région de `n` octets alignée sur 16 sert des demandes jusqu’à `n` |
-| `interrupts` | `TimerTickSink::on_timer_tick(&mut self)` | Signale un tick. Un appel depuis le gestionnaire d’interruption exige un traitement borné et non bloquant. L’adaptateur gère les masques, l’acquittement, l’ordre des opérations et la réentrance |
-| `scheduler` | `RoundRobin<N>::register`, `remove`, `select_next`, `runnable_count` | `TaskId(u64)` identifie une tâche prête. `register` renvoie `Duplicate` ou `Full` sans modifier la file en cas d’erreur. `remove` renvoie `false` si l’identifiant est absent. `select_next` avance le curseur et renvoie `None` à vide. L’exécuteur gère les transitions d’état et les contextes CPU |
-| `telemetry` | `Counters`, `KernelSnapshot` et `KernelReporter::kernel_snapshot(&self)` | Les compteurs `u64` saturent. `on_timer_tick` compte les ticks et `record_context_switch` s’appelle après une commutation effective. Le relevé expose `memory`, `runnable_tasks` et `counters`. Un tick est une unité d’événement |
+| `memory` | `MemorySnapshot::new(capacity, used)` and `MemoryReporter::memory_snapshot(&self)` | Values are in bytes (`u64`). The constructor returns `None` if usage exceeds capacity. The reader returns `None` if a consistent snapshot is unavailable. `heap_free_bytes()` computes `capacity - used`. `(0, 0)` is a valid snapshot. |
+| `ferrum_alloc` (repository) | `Heap::init`, `allocate`, `deallocate`, `stats` and `HeapStats` | Sizes are in bytes (`usize`). If `allocate` cannot satisfy a request, it returns a null pointer without panicking and increments `failed_allocations`. In the linked-list allocator, `deallocate` rejects a block that overlaps free memory (double free or incorrect `Layout`), leaves the free list unchanged and increments `rejected_frees`. The bump and fixed-block allocators do not detect this case. `init` and `deallocate` are `unsafe`. The region must belong exclusively to the allocator, and `ptr` must come from the same heap with the same `Layout`. Callers must serialize access because none of the allocators take a lock. In the linked-list allocator, a 16-byte-aligned region of `n` bytes can satisfy requests up to `n` bytes. |
+| `interrupts` | `TimerTickSink::on_timer_tick(&mut self)` | Signals one tick. Calls from an interrupt handler must do bounded, nonblocking work. The adapter handles masking, acknowledgment, operation ordering and reentrancy. |
+| `scheduler` | `RoundRobin<N>::register`, `remove`, `select_next`, `runnable_count` | `TaskId(u64)` identifies a runnable task. On error, `register` returns `Duplicate` or `Full` without changing the queue. `remove` returns `false` if the ID is absent. `select_next` advances the cursor and returns `None` when the queue is empty. The executor manages state transitions and CPU contexts. |
+| `telemetry` | `Counters`, `KernelSnapshot` and `KernelReporter::kernel_snapshot(&self)` | The `u64` counters saturate. `on_timer_tick` counts ticks. Call `record_context_switch` after an actual context switch. The snapshot exposes `memory`, `runnable_tasks` and `counters`. Each tick represents one event. |
 
-## Exemple de sélection sur l’hôte
+## Host-side task selection example
 
 ```rust
 use ferrumos_kernel_core::scheduler::{RegisterError, RoundRobin, TaskId};
@@ -28,23 +28,23 @@ fn main() {
 }
 ```
 
-## Raccordement au prototype
+## Connecting the prototype
 
-- `allocator::init_heap` initialise le tas du PoC et renvoie une erreur de mappage, notamment `FrameAllocationFailed` si aucune frame n’est disponible. L’allocateur est choisi à la compilation parmi ceux de `libs/ferrum_alloc` par une feature Cargo (`heap-linked-list` par défaut, `heap-fixed-block`, `heap-bump`). `allocator::try_alloc` renvoie `Result<NonNull<u8>, AllocError>` à l’épuisement et `allocator::stats()` renvoie `HeapStats`, qui expose la mémoire vivante et la fragmentation. L’adaptateur mémoire devra produire un relevé cohérent sous les protections de l’allocateur, puis le transmettre au shell et au monitoring en lecture.
-- Dans le PoC, `interrupts.rs` contient un gestionnaire timer qui appelle `scheduler::tick()` et acquitte le PIC. Le shell et l’écran d’accueil appellent aussi `tick()` pour faire avancer la simulation. Dans le noyau intégré, le compteur atomique de l’IRQ0 est la source des ticks. Le fournisseur de télémétrie copie son total via `clock_snapshot()` et `Counters::with_timer_ticks`. La sélection d’une tâche, son exécution coopérative et la commutation effective gardent des compteurs distincts. Voir [la lecture de l’horloge dans le noyau intégré](../../../architecture.md#consommer-le-tas-et-lhorloge).
-- Pour `KernelReporter`, sérialiser les accès partagés et capturer la mémoire, le nombre de tâches prêtes et les compteurs dans un relevé cohérent. Le shell ou l’interface consomme le relevé après la section critique.
+- `allocator::init_heap` initializes the PoC heap and reports mapping errors, including `FrameAllocationFailed` if no frame is available. A Cargo feature selects an allocator from `libs/ferrum_alloc` at compile time (`heap-linked-list` by default, `heap-fixed-block` or `heap-bump`). `allocator::try_alloc` reports exhaustion through `Result<NonNull<u8>, AllocError>`. `allocator::stats()` returns `HeapStats`, which exposes live memory and fragmentation. The memory adapter must capture a consistent snapshot under the allocator's protection and pass it to the shell and monitoring code for read-only access.
+- In the PoC, the timer handler in `interrupts.rs` calls `scheduler::tick()` and acknowledges the PIC. The shell and welcome screen also call `tick()` to advance the simulation. In the integrated kernel, the atomic IRQ0 counter supplies the ticks. The telemetry provider copies its total via `clock_snapshot()` and `Counters::with_timer_ticks`. Separate counters track task selection, cooperative execution and actual context switches. See [reading the clock in the integrated kernel](../../../architecture.md#using-the-heap-and-clock).
+- For `KernelReporter`, serialize shared access and capture memory, the runnable task count and the counters in a single consistent snapshot. The shell or UI reads the snapshot after leaving the critical section.
 
-## Contrat de priorité proposé
+## Proposed priority contract
 
-Le PoC adaptatif simule trois niveaux de priorité. Pour le noyau commun, valider l’ordre des priorités, la règle à égalité, le traitement d’une file pleine et la progression des tâches en attente. Préserver une politique Round Robin comme référence de comparaison. Documenter les transitions et les tests associés avant de stabiliser l’interface.
+The adaptive PoC simulates three priority levels. For the shared kernel, verify priority ordering, tie-breaking, full-queue behavior and progress for waiting tasks. Keep round robin as a baseline for comparison. Document transitions and their tests before stabilizing the interface.
 
-Sources — archive FerrumOS, `foundation/kernel-core/src/`. Dépôt FerrumOS, `POC/ferrum_Poc_adaptative_sheduller/src/`. Technical Track – Student Guide, Tech 4, pp. 8–11.
+Sources include the FerrumOS archive (`foundation/kernel-core/src/`), the FerrumOS repository (`POC/ferrum_Poc_adaptative_sheduller/src/`) and the Technical Track Student Guide, Tech 4, pp. 8-11.
 
-[Schémas T02/T04](../pdf/02_FerrumOS_Architecture_T02_T04.pdf) · [Stratégie de tests](./strategie_de_tests.md)
+[T02/T04 diagrams](../pdf/02_FerrumOS_Architecture_T02_T04.pdf) · [Test strategy](./strategie_de_tests.md)
 
-## Mettre en œuvre les contrats dans le code
+## Implementing the contracts
 
-Dans une copie de travail de `foundation/`, placer l’exemple ci-dessous dans `kernel-core/examples/reporter_probe.rs`. Ce workspace provient du dossier de preuves. Le fichier crée un relevé mémoire synthétique, compte un tick et sélectionne un identifiant. Il utilise les interfaces Rust présentes dans l’archive. Il peut servir de point de départ à un adaptateur de télémétrie sur l’hôte.
+In a working copy of `foundation/` from the evidence directory, save the following example as `kernel-core/examples/reporter_probe.rs`. It creates a synthetic memory snapshot, counts one tick and selects a task ID using the archived Rust interfaces. Use it as a starting point for a host-side telemetry adapter.
 
 ```rust
 use ferrumos_kernel_core::interrupts::TimerTickSink;
@@ -90,7 +90,7 @@ fn main() {
 }
 ```
 
-Depuis la copie de travail de `foundation/`, avec Rust 1.90.0, rustfmt et Clippy installés.
+Run these commands from the working copy of `foundation/` with Rust 1.90.0, rustfmt and Clippy installed.
 
 ```sh
 cargo +1.90.0 fmt --all -- --check
@@ -98,12 +98,14 @@ cargo +1.90.0 clippy --workspace --all-targets --offline --locked -- -D warnings
 cargo +1.90.0 run --locked --offline --example reporter_probe
 ```
 
-Les `assert_eq!` documentent les valeurs attendues. `unwrap()` se limite à la donnée fixe de l’exemple. Dans l’adaptateur réel, traiter explicitement `Duplicate`, `Full` et l’absence de relevé. Ne publier `Some(MemorySnapshot)` qu’après capture d’une capacité et d’une utilisation cohérentes. Le shell affiche alors une valeur ou un état « indisponible » selon le résultat.
+The `assert_eq!` calls document expected values. The example uses `unwrap()` only for fixed input. In the real adapter, handle `Duplicate`, `Full` and missing snapshots explicitly. Publish `Some(MemorySnapshot)` only after capturing consistent capacity and usage values. The shell then displays either a value or an “unavailable” status.
 
-### Chemins du raccordement sur l’image commune
+### Integration points for the shared image
 
-Pour un raccordement au prototype d’ordonnancement, utiliser les points d’entrée de `POC/ferrum_Poc_adaptative_sheduller/src/`. Produire les relevés mémoire sous la protection de l’allocateur, près de `init_heap` dans `allocator.rs`. Dans `interrupts.rs`, conserver l’acquittement du PIC sur le chemin du timer. Définir une source de ticks par scénario, notamment quand `shell.rs` ou `ui.rs` font avancer une simulation. Appeler `record_context_switch()` après une commutation effective.
+To connect the scheduler prototype, use the entry points in `POC/ferrum_Poc_adaptative_sheduller/src/`. Capture memory snapshots under the allocator's protection near `init_heap` in `allocator.rs`. Keep PIC acknowledgment in the timer path in `interrupts.rs`. Define one tick source per scenario, especially when `shell.rs` or `ui.rs` advances a simulation. Call `record_context_switch()` after an actual context switch.
 
-Appliquer les normes Rust au changement. Conserver `no_std` et `#![forbid(unsafe_code)]` dans la politique portable. Justifier chaque bloc `unsafe` restant dans l’adaptateur matériel avec un commentaire `SAFETY` qui décrit ses invariants. Borner le travail en IRQ et garder l’affichage hors section critique. Faire relire les unités, les erreurs et les responsabilités de verrouillage avec les responsables du shell et des métriques.
+After heap mapping, `KernelHeap::boot_frame_usage() -> Option<BootFrameUsage>` reports counts of whole usable 4 KiB frames. Read `heap_frames()`, `page_table_frames()` and `remaining_frames()` for the heap, page tables and unused frames respectively. One boot with 30,923 usable frames reported `FRAME_USAGE heap=256 tables=3 remaining=30664`. These counts describe that run and can vary with the memory map.
 
-Références. `foundation/kernel-core/src/` dans l’archive et les chemins du PoC ci-dessus. [Cible Rust sans OS](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html).
+Apply the Rust standards to the change. Keep `no_std` and `#![forbid(unsafe_code)]` in the portable scheduling policy. Justify each remaining `unsafe` block in the hardware adapter with a `SAFETY` comment describing its invariants. Bound the work done in an IRQ and keep display operations outside the critical section. Review units, errors and locking responsibilities with the shell and metrics maintainers.
+
+See `foundation/kernel-core/src/` in the archive, the PoC paths above and the [bare-metal Rust target](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html).

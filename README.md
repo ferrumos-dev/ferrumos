@@ -157,7 +157,7 @@ The [project CI](./.github/workflows/kernel.yml) runs host checks and the BIOS
 smoke test for heap allocate/free, repeated timer delivery, keyboard and framebuffer.
 It preserves boot diagnostics. Documentation warnings
 are errors in CI. The image builder and heap crates retain their own manifests
-and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#contrôles-et-preuves)
+and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#checks-and-evidence)
 for the distinction between host tests, QEMU observations and remaining work.
 
 ### Prototype Prerequisites
@@ -216,7 +216,7 @@ Layered architecture inspired by the C4 model:
 
 Key design decisions:
 
-- **Memory**: the bootloader's physical direct map gives the paging adapter access to the active page tables. The kernel claims whole usable frames for its 1 MiB heap. `KernelHeap::allocate` returns zero-initialized `HeapBlock` handles that free their exact allocation on drop. Shared usage observations come from `MemoryReporter` under the same heap lock.
+- **Memory**: the bootloader's physical direct map gives the paging adapter access to the active page tables. The kernel claims whole usable frames for its 1 MiB heap. `KernelHeap::allocate` returns zero-initialized `HeapBlock` handles that free their exact allocation on drop. Shared usage observations come from `MemoryReporter` under the same heap lock. `KernelHeap::boot_frame_usage()` separately reports the number of frames used for heap data and new page tables, plus the whole frames left after mapping.
 - **Timer**: the IDT routes legacy PIC IRQ0 to a bounded PIT handler. The handler records a tick and acknowledges the PIC. Foreground code reads `clock_snapshot()` and formats its copied `TickSnapshot` after the IRQ has returned.
 - **Scheduling**: [`PriorityScheduler`](./src/kernel/scheduler/mod.rs) chooses ready IDs and [`CooperativeExecutor`](./src/kernel/executor/mod.rs) invokes task functions. The boot input task uses this path. A yielding task moves behind its peers, and a blocked task waits for an explicit wakeup.
 - **Safety**: Rust's ownership model enforced; `unsafe` blocks strictly limited to IRQ handlers, context switches, and physical memory access
