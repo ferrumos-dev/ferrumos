@@ -94,6 +94,38 @@ libérer *tous* les blocs vivants pour que l'allocateur reparte du début.
 Autrement dit, les 10 000 opérations ont consommé environ **1,3 Mio** de tas
 cumulé pour un besoin réel qui n'a jamais dépassé 16 Kio.
 
+### 3.4 Ce que cette expérience nous apporte, et comment nous procédons ensuite
+
+**Ce qu'elle nous apporte.** Trois choses, dont une seule se lit dans le tableau
+de résultats.
+
+1. **Le droit d'optimiser.** Un allocateur qui se trompe ne doit pas être rendu
+   plus rapide, il doit être réparé. Les 0 erreur sur 10 000 opérations, avec
+   vérification de l'alignement, du non chevauchement et du motif à chaque
+   opération, établissent que le défaut à venir sera un défaut d'efficacité et
+   non de correction. Sans ce résultat, toute mesure de performance porterait
+   sur un composant dont on ignore s'il abîme la mémoire.
+2. **La crédibilité de l'instrument.** La graine fixe donne trois exécutions
+   rigoureusement identiques. C'est ce qui autorise à traiter un écart futur
+   comme l'effet d'une modification du code, et non comme du bruit. Cette
+   propriété vaut pour toutes les expériences suivantes, qui reprennent le même
+   générateur.
+3. **Le vrai problème, repéré par un test qui réussit.** La colonne des
+   épuisements vaut 13 alors que le test passe. Un test réussi qui a dû vider le
+   tas treize fois dit quelque chose que son verdict ne dit pas. C'est ce
+   chiffre, et non le compteur d'erreurs, qui a orienté l'expérience 2.
+
+**Comment nous procédons ensuite.** Cette expérience change de rôle : elle cesse
+d'être une mesure et devient un garde-fou. Toute modification de l'allocateur la
+rejoue, et deux grandeurs la jugent, le compteur d'erreurs qui doit rester à 0 et
+le nombre d'épuisements qui doit baisser. Nous la rejouons aussi avec plusieurs
+graines, pour qu'un correctif ne soit pas accordé à une seule séquence.
+
+> Relevé du 12 novembre 2026, après le premier cycle d'optimisation : 0 erreur
+> sur les 6 graines, et les 13 épuisements tombent à **0**. Le prix accepté
+> apparaît au même endroit, le p99 d'une opération passant d'environ 20 ns à
+> environ 52 ns sur le banc hôte. Voir la note 06.
+
 ---
 
 ## 4. Expérience 2, allocations longues face à des allocations courtes
@@ -135,6 +167,40 @@ elle est simplement gaspillée.
 **C'est le verrou technique à lever.** Et le chiffre de référence est simple :
 
 > **99 itérations.** Après optimisation, cette même boucle devra atteindre 10 000.
+
+### 4.4 Ce que cette expérience nous apporte, et comment nous procédons ensuite
+
+**Ce qu'elle nous apporte.** C'est l'expérience qui transforme un jugement en
+objectif.
+
+1. **Un chiffre, donc une cible.** Avant elle, on pouvait dire que l'allocateur
+   réutilisait mal la mémoire. Après elle, on dit 99 sur 10 000, et la phrase
+   devient vérifiable par un tiers. C'est la différence entre un avis et une
+   mesure, et c'est ce qui permet d'annoncer un objectif chiffré au lieu d'une
+   intention d'améliorer.
+2. **La cause, et pas seulement le symptôme.** Le calcul de 99 fois 1 Kio, qui
+   tombe exactement sur la taille du tas, isole le mécanisme en cause : le
+   pointeur n'est jamais ramené en arrière. Une mesure qui donne la cause oriente
+   le choix de la solution, alors qu'une mesure qui ne donne que le symptôme
+   laisse ce choix ouvert.
+3. **Une erreur d'interprétation évitée pour toute la suite.** Le compteur
+   `used` affiche 101 632 octets en fin de test alors que 256 octets seulement
+   sont vivants. Sans cette expérience, le noyau aurait publié sa consommation
+   mémoire en se trompant d'un facteur 400. C'est de là que vient l'exigence
+   d'un compteur de mémoire réellement vivante, distinct de l'avancée du
+   pointeur.
+
+**Comment nous procédons ensuite.** Cette expérience devient le critère de
+sélection, et non plus un constat. Toute solution candidate y passe en premier,
+et une candidate qui ne la franchit pas est écartée sans être mesurée plus loin.
+Nous publions son résultat à chaque cycle sous la forme avant et après, avec
+l'écart en absolu et en pourcentage, et nous inscrivons son seuil dans les règles
+de non régression afin qu'un gain obtenu ne puisse plus être reperdu en silence.
+
+> Relevé du 12 novembre 2026 : la boucle passe de **99 à 10 000 itérations**,
+> soit la cible entière et un facteur d'environ 101. Le compteur `used` en fin de
+> test passe de 101 632 à **256 octets**, exactement les 4 blocs longue durée, ce
+> qui confirme au passage le troisième point ci-dessus. Voir la note 06.
 
 ---
 
