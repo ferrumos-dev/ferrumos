@@ -24,6 +24,38 @@ pub const HEAP_START: u64 = 0x4444_4444_0000;
 /// Virtual bytes reserved for the initial reusable kernel heap (1 MiB).
 pub const HEAP_SIZE: usize = 1024 * 1024;
 
+/// Physical frame ownership immediately after the boot heap was mapped.
+///
+/// Counts use whole 4 KiB frames from the validated boot map. Releasing a heap
+/// block returns bytes to the heap but keeps its backing pages mapped. A later
+/// physical allocator must resume after all claimed frames, including tables.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BootFrameUsage {
+    usable: u64,
+    heap: u64,
+    page_tables: u64,
+}
+
+impl BootFrameUsage {
+    /// Frames backing the heap's data pages.
+    pub const fn heap_frames(self) -> u64 {
+        self.heap
+    }
+
+    /// New page-table frames allocated while mapping the heap.
+    pub const fn page_table_frames(self) -> u64 {
+        self.page_tables
+    }
+
+    /// Whole usable frames left unclaimed at the end of boot mapping.
+    ///
+    /// The cursor assigns each usable frame to exactly one category. This is
+    /// a boot snapshot, so subsequent physical allocations are outside its scope.
+    pub const fn remaining_frames(self) -> u64 {
+        self.usable - self.heap - self.page_tables
+    }
+}
+
 /// Failure to establish exclusive mappings and initialize the kernel heap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MemoryInitError {

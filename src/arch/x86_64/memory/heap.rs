@@ -1,5 +1,6 @@
 //! Locked ownership around the project's reusable linked-list allocator.
 
+use super::BootFrameUsage;
 use core::alloc::Layout;
 use core::ptr::NonNull;
 use ferrum_alloc::{Heap, HeapStats, LinkedListHeap};
@@ -21,6 +22,7 @@ enum State {
 struct HeapState {
     allocator: LinkedListHeap,
     state: State,
+    boot_frames: Option<BootFrameUsage>,
 }
 
 /// A mapped heap whose metadata and observations share the same lock.
@@ -49,6 +51,7 @@ impl KernelHeap {
             inner: Mutex::new(HeapState {
                 allocator: LinkedListHeap::new(),
                 state: State::Uninitialized,
+                boot_frames: None,
             }),
         }
     }
@@ -78,7 +81,7 @@ impl KernelHeap {
         &self,
         start: usize,
         size: usize,
-        map_region: impl FnOnce() -> Result<(), MemoryInitError>,
+        map_region: impl FnOnce() -> Result<Option<BootFrameUsage>, MemoryInitError>,
     ) -> Result<(), MemoryInitError> {
         self.with_state(|inner| {
             match inner.state {
@@ -87,13 +90,23 @@ impl KernelHeap {
                 State::Uninitialized => {}
             }
             inner.state = State::Failed;
-            map_region()?;
+            let boot_frames = map_region()?;
             // SAFETY: the caller guarantees exclusive writable region ownership
             // after map_region succeeds, and the state guard enforces one init.
             unsafe { inner.allocator.init(start, size) };
+            // Publish the frame report together with the initialized heap.
+            // Failed mappings keep their frames but never expose a partial report.
+            inner.boot_frames = boot_frames;
             inner.state = State::Ready;
             Ok(())
         })
+    }
+
+    /// Returns the one-time physical mapping cost, when a mapper supplied it.
+    ///
+    /// Heap allocations change byte usage independently of these boot counts.
+    pub fn boot_frame_usage(&self) -> Option<BootFrameUsage> {
+        self.with_state(|inner| inner.boot_frames)
     }
 
     /// Allocates a zero-initialized owned block, preserving the requested layout.
@@ -204,7 +217,7 @@ mod tests {
         // SAFETY: region is aligned, exclusively borrowed for this test, and
         // remains alive until heap and every allocation have been dropped.
         unsafe {
-            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(()))
+            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(None))
         }
         .unwrap();
         let layout = Layout::from_size_align(64, 64).unwrap();
@@ -232,7 +245,7 @@ mod tests {
         let heap = KernelHeap::new();
         // SAFETY: region is aligned, exclusive and outlives all heap handles.
         unsafe {
-            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(()))
+            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(None))
         }
         .unwrap();
         let block = heap
@@ -245,7 +258,7 @@ mod tests {
         assert_eq!(heap.stats().unwrap().live_allocations, 1);
         // SAFETY: the same valid region is offered, but a second initialization
         // must return an error before touching it or invalidating the live block.
-        let second = unsafe { heap.initialize_region(block.address(), 4096, || Ok(())) };
+        let second = unsafe { heap.initialize_region(block.address(), 4096, || Ok(None)) };
         assert_eq!(second, Err(MemoryInitError::AlreadyInitialized));
         assert_eq!(block.as_slice(), &[0; 4096]);
         drop(block);
@@ -259,7 +272,7 @@ mod tests {
         // SAFETY: this aligned region is exclusive and remains alive until all
         // handles and the heap are dropped at the end of this test.
         unsafe {
-            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(()))
+            heap.initialize_region(region.0.as_mut_ptr() as usize, region.0.len(), || Ok(None))
         }
         .unwrap();
         let layout = Layout::from_size_align(128, 16).unwrap();
@@ -286,6 +299,7 @@ mod tests {
             unsafe { heap.initialize_region(0, 0, || Err(MemoryInitError::FrameAllocationFailed)) };
         assert_eq!(result, Err(MemoryInitError::FrameAllocationFailed));
         assert_eq!(heap.memory_snapshot(), None);
+        assert_eq!(heap.boot_frame_usage(), None);
         assert!(matches!(
             heap.allocate(Layout::from_size_align(16, 16).unwrap()),
             Err(HeapError::NotInitialized)

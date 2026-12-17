@@ -145,6 +145,18 @@ def verify_memory_summary(text: str) -> dict[str, int]:
     return {"usable_bytes": usable, "usable_frames": frames}
 
 
+def verify_frame_usage(text: str, usable_frames: int, heap_bytes: int) -> dict[str, int]:
+    """Cross-check the physical mapping against the boot map and the mapped heap."""
+    matches = re.findall(r"^FRAME_USAGE heap=(\d+) tables=(\d+) remaining=(\d+)$",
+                         text, re.MULTILINE)
+    if len(matches) != 1:
+        raise BootError("expected one complete physical frame report")
+    heap, tables, remaining = map(int, matches[0])
+    if heap * 4096 != heap_bytes or heap + tables + remaining != usable_frames:
+        raise BootError("physical frame counts disagree with the boot map or heap")
+    return {"heap_frames": heap, "page_table_frames": tables, "remaining_frames": remaining}
+
+
 def verify_heap_summary(text: str) -> dict[str, int]:
     """Require a real heap sample after allocate, write, free, reuse and OOM checks."""
     match = re.search(r"^HEAP_SAMPLE capacity=(\d+) used=(\d+) free=(\d+)$", text, re.MULTILINE)
@@ -321,6 +333,9 @@ def smoke_test(image: Path, executable: str, timeout: float) -> None:
             boot_text = wait_for_serial(process, serial, MARKERS, deadline)
             summary["physical_memory"] = verify_memory_summary(boot_text)
             summary["heap"] = verify_heap_summary(boot_text)
+            summary["boot_frames"] = verify_frame_usage(
+                boot_text, summary["physical_memory"]["usable_frames"], summary["heap"]["capacity_bytes"]
+            )
             summary["timer"] = wait_for_timer(process, serial, deadline)
             for key in ("t", "e", "s", "x", "backspace", "t", "ret"):
                 qmp.execute("send-key", {"keys": [{"type": "qcode", "data": key}], "hold-time": 50})

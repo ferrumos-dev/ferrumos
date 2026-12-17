@@ -212,6 +212,15 @@ pub fn run(boot_info: &'static mut BootInfo) -> ! {
         }
     };
     let _ = serial.write_str("HEAP_READY\n");
+    if let Some(frames) = heap.boot_frame_usage() {
+        let _ = writeln!(
+            serial,
+            "FRAME_USAGE heap={} tables={} remaining={}",
+            frames.heap_frames(),
+            frames.page_table_frames(),
+            frames.remaining_frames()
+        );
+    }
     if let Err(error) = check_heap(heap) {
         let _ = writeln!(serial, "BOOT_FAILED: {error}");
         cpu::halt_forever();
@@ -249,9 +258,9 @@ pub fn run(boot_info: &'static mut BootInfo) -> ! {
     let _ = writeln!(console, "FerrumOS {}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(
         console,
-        "Console clavier AZERTY - Entree valide, Echap efface."
+        "AZERTY keyboard - Enter submits the line, Escape clears it."
     );
-    let _ = writeln!(console, "Demarrage, affichage et saisie disponibles.\n");
+    let _ = writeln!(console, "Boot complete. Display and keyboard ready.\n");
 
     // SAFETY: the boot CPU exclusively owns i8042. IF is still clear during
     // initialization. The polling driver disables keyboard/mouse IRQs, and

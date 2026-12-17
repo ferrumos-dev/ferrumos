@@ -100,6 +100,21 @@ class BootChecks(unittest.TestCase):
             with self.assertRaisesRegex(boot.BootError, "timed out"):
                 boot.wait_for_serial(process, log, boot.MARKERS, time.monotonic() + 0.01)
 
+    def test_mapping_counts_data_and_tables_once_and_allows_existing_tables(self):
+        for tables in (0, 3):
+            text = f"FRAME_USAGE heap=256 tables={tables} remaining={744 - tables}\n"
+            self.assertEqual(boot.verify_frame_usage(text, 1000, 1048576), {
+                "heap_frames": 256, "page_table_frames": tables, "remaining_frames": 744 - tables,
+            })
+
+    def test_invalid_or_duplicate_frame_reports_fail_the_boot_check(self):
+        valid = "FRAME_USAGE heap=256 tables=3 remaining=741\n"
+        for text in ("", valid + valid, "FRAME_USAGE heap=256 tables=3 remaining=",
+                     "FRAME_USAGE heap=255 tables=3 remaining=742",
+                     "FRAME_USAGE heap=256 tables=3 remaining=744"):
+            with self.subTest(text=text), self.assertRaises(boot.BootError):
+                boot.verify_frame_usage(text, 1000, 1048576)
+
     def test_memory_summary_rejects_absent_inconsistent_or_impossible_totals(self):
         for text in ("", "MEMORY_USABLE bytes=0 frames=0", "MEMORY_USABLE bytes=1 frames=1",
                      "MEMORY_USABLE bytes=268435456 frames=65536"):

@@ -1,6 +1,6 @@
 //! Allocation-free enumeration of disjoint, whole usable physical frames.
 
-use super::{BootMemorySummary, MemoryMapError, FRAME_BYTES};
+use super::{BootFrameUsage, BootMemorySummary, MemoryMapError, FRAME_BYTES};
 use bootloader_api::info::{MemoryRegion, MemoryRegionKind};
 
 /// A cursor over boot descriptors, preserving their ownership boundaries.
@@ -10,6 +10,7 @@ use bootloader_api::info::{MemoryRegion, MemoryRegionKind};
 /// frames are exclusive before it implements the hardware frame-allocator trait.
 pub(super) struct FrameCursor<'a> {
     regions: &'a [MemoryRegion],
+    usage: BootFrameUsage,
     next_region: usize,
     next_frame: u64,
     end_frame: u64,
@@ -17,20 +18,39 @@ pub(super) struct FrameCursor<'a> {
 
 impl<'a> FrameCursor<'a> {
     pub(super) fn new(regions: &'a [MemoryRegion]) -> Result<Self, MemoryMapError> {
-        BootMemorySummary::from_regions(regions)?;
+        let summary = BootMemorySummary::from_regions(regions)?;
         Ok(Self {
             regions,
+            usage: BootFrameUsage {
+                usable: summary.usable_frames(),
+                heap: 0,
+                page_tables: 0,
+            },
             next_region: 0,
             next_frame: 0,
             end_frame: 0,
         })
     }
-}
 
-impl Iterator for FrameCursor<'_> {
-    type Item = u64;
+    pub(super) fn usage(&self) -> BootFrameUsage {
+        self.usage
+    }
 
-    fn next(&mut self) -> Option<Self::Item> {
+    // The mapper may allocate intermediate tables between two heap pages.
+    // Charge a frame only after we have obtained its unique physical address.
+    pub(super) fn next_heap_frame(&mut self) -> Option<u64> {
+        let address = self.next_address()?;
+        self.usage.heap += 1;
+        Some(address)
+    }
+
+    pub(super) fn next_table_frame(&mut self) -> Option<u64> {
+        let address = self.next_address()?;
+        self.usage.page_tables += 1;
+        Some(address)
+    }
+
+    fn next_address(&mut self) -> Option<u64> {
         loop {
             if self.next_frame < self.end_frame {
                 let address = self.next_frame * FRAME_BYTES;
@@ -76,18 +96,40 @@ mod tests {
         ];
         let mut frames = FrameCursor::new(&regions).unwrap();
         for address in [0x9000, 0xa000, 0x3000, 0x4000] {
-            assert_eq!(frames.next(), Some(address));
+            assert_eq!(frames.next_heap_frame(), Some(address));
         }
-        assert_eq!(frames.next(), None);
-        assert_eq!(frames.next(), None);
+        assert_eq!(frames.next_heap_frame(), None);
+        assert_eq!(frames.next_heap_frame(), None);
+    }
+
+    #[test]
+    fn interleaved_table_allocations_share_the_heap_cursor_and_stop_at_exhaustion() {
+        let regions = [usable(1, 0x3000), usable(0x8000, 0xaaff)];
+        let mut frames = FrameCursor::new(&regions).unwrap();
+        assert_eq!(frames.usage().remaining_frames(), 4);
+        assert_eq!(frames.next_heap_frame(), Some(0x1000));
+        assert_eq!(frames.next_table_frame(), Some(0x2000));
+        let sample = frames.usage();
+        assert_eq!(sample.heap_frames(), 1);
+        assert_eq!(sample.page_table_frames(), 1);
+        assert_eq!(sample.remaining_frames(), 2);
+
+        assert_eq!(frames.next_table_frame(), Some(0x8000));
+        assert_eq!(frames.next_heap_frame(), Some(0x9000));
+        assert_eq!(frames.next_table_frame(), None);
+        assert_eq!(frames.next_heap_frame(), None);
+        assert_eq!(frames.usage().remaining_frames(), 0);
+        assert_eq!(frames.usage().heap_frames(), 2);
+        assert_eq!(frames.usage().page_table_frames(), 2);
+        assert_eq!(sample.remaining_frames(), 2);
     }
 
     #[test]
     fn never_combines_partial_frames_from_separate_descriptors() {
         let regions = [usable(0, 2048), usable(2048, 4096)];
-        assert_eq!(FrameCursor::new(&regions).unwrap().next(), None);
+        assert_eq!(FrameCursor::new(&regions).unwrap().next_heap_frame(), None);
         let regions = [usable(u64::MAX - 1, u64::MAX)];
-        assert_eq!(FrameCursor::new(&regions).unwrap().next(), None);
+        assert_eq!(FrameCursor::new(&regions).unwrap().next_heap_frame(), None);
     }
 
     #[test]

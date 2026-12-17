@@ -10,7 +10,7 @@ use x86_64::structures::paging::{
 use x86_64::{PhysAddr, VirtAddr};
 
 use super::frames::FrameCursor;
-use super::{KernelHeap, MemoryInitError, FRAME_BYTES, HEAP_SIZE, HEAP_START};
+use super::{BootFrameUsage, KernelHeap, MemoryInitError, FRAME_BYTES, HEAP_SIZE, HEAP_START};
 
 static KERNEL_HEAP: KernelHeap = KernelHeap::new();
 
@@ -29,7 +29,7 @@ struct BootFrames<'a>(FrameCursor<'a>);
 // and a failed attempt permanently prevents another cursor from reusing them.
 unsafe impl FrameAllocator<Size4KiB> for BootFrames<'_> {
     fn allocate_frame(&mut self) -> Option<PhysFrame<Size4KiB>> {
-        let address = self.0.next()?;
+        let address = self.0.next_table_frame()?;
         PhysFrame::from_start_address(PhysAddr::new(address)).ok()
     }
 }
@@ -69,7 +69,7 @@ pub unsafe fn initialize(
     // map_heap establishes every page before allocator metadata is written.
     unsafe {
         KERNEL_HEAP.initialize_region(HEAP_START as usize, HEAP_SIZE, || {
-            map_heap(offset, BootFrames(frames))
+            map_heap(offset, BootFrames(frames)).map(Some)
         })?
     };
     Ok(&KERNEL_HEAP)
@@ -83,7 +83,10 @@ fn direct_address(offset: u64, physical: u64) -> Result<VirtAddr, MemoryInitErro
 }
 
 /// Called only within initialize_region's single-CPU, IRQ-disabled transaction.
-fn map_heap(offset: VirtAddr, mut frames: BootFrames<'_>) -> Result<(), MemoryInitError> {
+fn map_heap(
+    offset: VirtAddr,
+    mut frames: BootFrames<'_>,
+) -> Result<BootFrameUsage, MemoryInitError> {
     let (root_frame, _) = Cr3::read();
     let root_address = direct_address(offset.as_u64(), root_frame.start_address().as_u64())?;
     // SAFETY: initialize's caller guarantees that the direct map covers the live
@@ -106,9 +109,14 @@ fn map_heap(offset: VirtAddr, mut frames: BootFrames<'_>) -> Result<(), MemoryIn
     }
     let flags = PageTableFlags::PRESENT | PageTableFlags::WRITABLE | PageTableFlags::NO_EXECUTE;
     for page in Page::range_inclusive(first, last) {
-        let frame = frames
-            .allocate_frame()
+        // map_to uses the FrameAllocator trait only for missing page tables.
+        // Claim the data frame separately so both costs remain observable.
+        let address = frames
+            .0
+            .next_heap_frame()
             .ok_or(MemoryInitError::FrameAllocationFailed)?;
+        let frame = PhysFrame::from_start_address(PhysAddr::new(address))
+            .map_err(|_| MemoryInitError::InvalidPhysicalAddress)?;
         // SAFETY: preflight established unmapped pages; each fresh frame is
         // usable and exclusive. The same ownership contract covers table frames.
         let flush =
@@ -121,5 +129,5 @@ fn map_heap(offset: VirtAddr, mut frames: BootFrames<'_>) -> Result<(), MemoryIn
             )?;
         flush.flush();
     }
-    Ok(())
+    Ok(frames.0.usage())
 }
