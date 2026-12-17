@@ -4,7 +4,7 @@ For a first patch, try following the setup instructions on your OS or adding a t
 
 ## Propose a change
 
-Search the [public issue tracker](https://github.com/ferrumos-dev/ferrumos/issues) for the same behavior. If you pick an existing issue, leave a comment saying what you plan to try. A small fix, test or documentation edit can go straight to a pull request.
+Search the [public issue tracker](https://github.com/ferrumos-dev/ferrumos/issues) for the same behavior. If you pick an existing issue, leave a comment saying what you plan to try. Open a focused issue for any untracked change, including tests and documentation. Ask a maintainer to add it to the Project and set it to **In Progress** when work begins.
 
 For a bug report, give the commit (`git rev-parse --short HEAD`), your OS, the component, the shortest steps that reproduce it and the expected and actual results. Include the relevant output. For a design proposal, explain the problem, the interface you would change, which callers depend on it and how you would verify it. Discuss changes to shared kernel contracts or build toolchains with the team before implementing them.
 
@@ -13,8 +13,10 @@ For a bug report, give the commit (`git rev-parse --short HEAD`), your OS, the c
 1. [Fork FerrumOS](https://github.com/ferrumos-dev/ferrumos/fork). In the clone made with the README, run `git remote add fork https://github.com/YOUR-USERNAME/ferrumos.git`. Replace `YOUR-USERNAME` with your GitHub username.
 2. Fetch the latest public base with `git fetch origin main`. Start a topic branch from it, for example `git switch -c docs/windows-setup origin/main`. Keep each pull request (PR) focused on one behavior, correction or decision.
 3. Run the checks for the affected component (see below). Commit with a title in the form `[TAG] Short description`. Use `[ADD]` for new code or tests, `[FIX]` for corrections, `[DOC]` for documentation and `[MOVE]` for a relocation. For example, `[DOC] Explain how to find QEMU on Windows`.
-4. Push your branch to your fork with `git push -u fork HEAD`. On GitHub, choose **Compare & pull request**. Set the base to `ferrumos-dev/ferrumos:main` and the head to your fork's topic branch. Link the issue if there is one.
+4. Push your branch to your fork with `git push -u fork HEAD`. On GitHub, choose **Compare & pull request**. Set the base to `ferrumos-dev/ferrumos:main` and the head to your fork's topic branch. Link each task in Development or add one `Closes #123` line per issue in the description.
 5. Fill in the [PR template](../../../../.github/pull_request_template.md) with the behavior changed, commands run, target and observed results. Mention any check you could not run. For a docs-only fix, name the instructions you followed or the links you checked.
+
+After a team member approves the final revision and the PR merges, check that the [Project status workflow](../../../../.github/workflows/project-status.yml) moved the linked issues to **Done**. See the [maintainer setup and retry instructions](../../../../CONTRIBUTING.md#track-work-in-github-projects).
 
 ## Code and documentation conventions
 
