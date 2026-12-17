@@ -1,4 +1,4 @@
-name: Veille
+name: Research watch
 
 # Objective 1 research watch: every Monday, list what changed in the sources
 # of scripts/veille/sources.json and publish the digest (run summary, issue,
@@ -48,12 +48,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if grep -q "Rien de nouveau" digest.md; then
+          if grep -q "No new items" digest.md; then
             echo "nothing new, no issue"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" \
-              --title "Veille du $(date -u +%Y-%m-%d)" \
+              --title "Research watch $(date -u +%Y-%m-%d)" \
               --body-file digest.md \
               --label veille || gh issue create --repo "$GITHUB_REPOSITORY" \
-              --title "Veille du $(date -u +%Y-%m-%d)" --body-file digest.md
+              --title "Research watch $(date -u +%Y-%m-%d)" --body-file digest.md
           fi

@@ -1,25 +1,25 @@
-# FerrumOS · Dossier Greenlight
+# FerrumOS Greenlight documentation
 
-Ce dossier réunit les références de contribution sur l’ordonnancement, les interfaces du noyau, la qualité Rust, la CI, les tests et l’exploitation. Pour chaque changement, utiliser la fiche du composant et rattacher les preuves à la révision vérifiée.
+Use the relevant guide when changing a component. Attach test evidence to the exact revision under review.
 
-| Objectif | Documents |
+| Objective | Documents |
 | --- | --- |
-| Obligatoire 1 · difficulté technique et expérimentation | [Ordonnanceur à priorités](./objecitf_obligatoire_1/ordonnancement_a_priorites.md) · [Tas du noyau : veille, prototypes, décision et intégration](./objecitf_obligatoire_1/tas_noyau/README.md) |
-| Obligatoire 2 · architecture et fiabilité | [Note de décision, schémas T02/T04, normes Rust, CI/CD, tests, exploitation et registre](./objecitf_obligatoire_2/README.md) |
-| Complémentaire 1 · ouverture aux contributions extérieures | [Livrables et supports](./objectif_complementaire_1/README.md) |
+| Mandatory 1 · Technical challenge and experiments | [Priority scheduler](./objecitf_obligatoire_1/ordonnancement_a_priorites.md) · [Kernel heap research, prototypes, decision and integration](./objecitf_obligatoire_1/tas_noyau/README.md) |
+| Mandatory 2 · Architecture and reliability | [Decision brief, T02/T04 diagrams, Rust standards, CI/CD, testing, operations and decision log](./objecitf_obligatoire_2/README.md) |
+| Complementary 1 · External contributions | [Deliverables and presentation material](./objectif_complementaire_1/README.md) |
 
-## Preuves à réunir
+## Evidence to collect
 
-| Exigence | Référence de travail | Preuve de validation |
+| Requirement | Baseline | Validation evidence |
 | --- | --- | --- |
-| Tas du noyau | Allocateur bump : expérience 2 bloquée à 99 itérations sur 10 000 | Critères C1 à C7 mesurés avant et après sur l’hôte et sous QEMU, PR relue et fusionnée, exécution CI liée à la révision |
-| Ordonnancement | Round Robin du banc archivé et simulateur à priorités du dépôt | S01 à S06 sur la politique retenue, puis S07 sur l’image intégrée |
-| Architecture et contrats | PDF T02/T04 et carte des interfaces | Schémas relus, à jour avec les chemins et la révision du prototype choisi |
-| Qualité du code | Normes Rust et revue de PR | Résultats des contrôles de qualité, écarts mesurés et exceptions motivées |
-| CI/CD | Guide de configuration du pipeline | Historique des jobs, échec de contrôle détecté, images et journaux rattachés à la révision |
-| Tests | 8/8 sur le banc QEMU indépendant, panique volontaire détectée | Tests du chemin critique intégré, couverture mesurée et régressions réelles tracées |
-| Exploitation | Commandes des PoC et procédure historique du banc | Reproduction datée par un tiers, durée, difficultés et corrections documentaires |
+| Kernel heap | The bump allocator stopped at 99 of 10,000 iterations in experiment 2. | Measure C1 to C7 before and after the change on the host and under QEMU. Link the reviewed and merged PR and the CI run for its revision. |
+| Scheduling | Archived Round Robin harness and adaptive priority simulator | Run S01 through S06 against the chosen policy, then S07 on the integrated image. |
+| Architecture and contracts | T02/T04 PDF and interface map | Review diagrams against the paths and revision of the selected prototype. |
+| Code quality | Rust standards and PR review | Record check results, measured deviations and reasons for exceptions. |
+| CI/CD | Pipeline configuration guide | Keep the job history, a detected check failure, images and logs for the tested revision. |
+| Testing | The independent QEMU harness passed 8/8 tests and detected an intentional panic. | Test the integrated critical path, measure coverage and track observed regressions. |
+| Operations | PoC commands and historical test procedure | Have another contributor reproduce the run and record the date, duration, difficulties and documentation fixes. |
 
-## Références
+## References
 
-Sources internes · *Technical Track - Student Guide – Tech 4*, p. 7–11 et 20–21, [organisation technique](../ORGANIZATION.md), archive de preuves FerrumOS d’octobre 2026.
+*Technical Track - Student Guide – Tech 4*, pp. 7–11 and 20–21, [technical organization](../ORGANIZATION.md) and the October 2026 FerrumOS evidence archive.

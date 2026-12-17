@@ -9,15 +9,15 @@ QEMU ?= qemu-system-x86_64
 .PHONY: help install boot build run run-serial test clean
 
 help:
-	@echo "Targets disponibles:"
-	@echo "  make install     - Installe les dépendances système (Garuda/Arch)"
-	@echo "  make boot        - Installe la toolchain Rust nécessaire"
-	@echo "  make build       - Construit l'image bootable"
-	@echo "  make run         - Lance QEMU (fenêtre VGA, clavier actif)"
-	@echo "  make run-debug   - Lance QEMU avec logs cpu_reset dans /tmp/qemu_ferrumos.log"
-	@echo "  make run-serial  - Lance QEMU sans fenêtre (sortie terminal série)"
-	@echo "  make test        - Tests noyau sous QEMU + résultats + comparaison baseline"
-	@echo "  make clean       - Nettoie les artefacts"
+	@echo "Available targets:"
+	@echo "  make install     - Install system dependencies (Garuda/Arch)"
+	@echo "  make boot        - Install the required Rust toolchain"
+	@echo "  make build       - Build the bootable image"
+	@echo "  make run         - Run QEMU with VGA and keyboard input"
+	@echo "  make run-debug   - Run QEMU with cpu_reset logs in /tmp/qemu_ferrumos.log"
+	@echo "  make run-serial  - Run headless QEMU with serial output"
+	@echo "  make test        - Run kernel tests in QEMU and compare results with the baseline"
+	@echo "  make clean       - Clean build artifacts"
 
 install:
 	sudo pacman -Syu --needed base-devel rustup qemu-base qemu-desktop llvm lld

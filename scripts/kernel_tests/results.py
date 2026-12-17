@@ -213,13 +213,13 @@ def compare(results, baseline, previous=None):
 
     run = results.get("run", {})
     commit = (run.get("commit") or "?")[:7]
-    lines.append(f"## Tests noyau QEMU — `{commit}`")
+    lines.append(f"## QEMU kernel tests — `{commit}`")
     lines.append("")
 
     # 1. test images
     if results.get("status") == "error":
         problems.append("cargo test failed before running the tests (build or runner error)")
-    lines.append("| Image de test | Statut | Tests |")
+    lines.append("| Test image | Status | Tests |")
     lines.append("|---|---|---|")
     for s in results.get("suites", []):
         passed = sum(1 for t in s["tests"] if t["status"] == "passed")
@@ -238,7 +238,7 @@ def compare(results, baseline, previous=None):
     lines.append("")
 
     # 2. baseline rules
-    lines.append("| Mesure | Règle (baseline) | Précédent | Actuel | Écart | Statut |")
+    lines.append("| Measurement | Rule (baseline) | Previous | Current | Difference | Status |")
     lines.append("|---|---|---|---|---|---|")
     for name, rules in baseline.get("records", {}).items():
         rec = current.get(name)
@@ -262,9 +262,9 @@ def compare(results, baseline, previous=None):
     # 3. informational values (never fail the run)
     info = [(n, r) for n, r in current.items() if "cycles" in r]
     if info:
-        lines.append("<details><summary>Cycles (indicatif, ±20 % sous QEMU, jamais bloquant)</summary>")
+        lines.append("<details><summary>Cycles (indicative, ±20% under QEMU, never blocking)</summary>")
         lines.append("")
-        lines.append("| Mesure | Précédent | Actuel | Écart |")
+        lines.append("| Measurement | Previous | Current | Difference |")
         lines.append("|---|---|---|---|")
         for name, rec in info:
             pvalue = prev.get(name, {}).get("cycles")
@@ -278,21 +278,21 @@ def compare(results, baseline, previous=None):
 
     unknown = sorted(set(current) - set(baseline.get("records", {})))
     if unknown:
-        lines.append(f"Mesures sans règle dans la baseline : {', '.join(f'`{n}`' for n in unknown)}")
+        lines.append(f"Measurements without a baseline rule: {', '.join(f'`{n}`' for n in unknown)}")
         lines.append("")
 
     if previous:
         pcommit = (previous.get("run", {}).get("commit") or "?")[:7]
-        lines.append(f"Comparé au run précédent `{pcommit}` ({previous.get('run', {}).get('date', '?')}).")
+        lines.append(f"Compared with the previous run `{pcommit}` ({previous.get('run', {}).get('date', '?')}).")
     else:
-        lines.append("Aucun run précédent disponible pour la comparaison.")
+        lines.append("No previous run available for comparison.")
     lines.append("")
 
     if problems:
-        lines.append(f"**❌ {len(problems)} problème(s) :**")
+        lines.append(f"**❌ {len(problems)} problem(s):**")
         lines.extend(f"- {p}" for p in problems)
     else:
-        lines.append("**✅ Aucune régression par rapport à la baseline.**")
+        lines.append("**✅ No regression against the baseline.**")
     return problems, lines
 
 

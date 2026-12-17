@@ -1,6 +1,6 @@
 {
-  "description": "Valeurs de référence des tests noyau. Une mesure qui sort de sa règle fait échouer la CI. Mettre à jour ce fichier dans la même PR qu'une amélioration voulue. Seules les valeurs déterministes ont une règle : les cycles varient jusqu'à 20 % sous QEMU. Seuils relevés le 12/11/2026 avec l'intégration de l'allocateur à liste chaînée (objectif 1, critères C1 à C5 de docs/greenlights/objecitf_obligatoire_1/tas_noyau/01_caracterisation_probleme.md).",
-  "source": "docs/greenlights/objecitf_obligatoire_1/tas_noyau/experiences/logs/ (bump, 17 et 19 octobre 2026) puis docs/greenlights/objecitf_obligatoire_1/tas_noyau/results/qemu/ (liste chaînée, 3 exécutions identiques, 12 novembre 2026)",
+  "description": "Kernel test baseline. A measurement outside its rule fails CI. Update this file in the same PR as an intentional improvement. Only deterministic values have thresholds because cycles vary by up to 20% under QEMU. The 12 November 2026 thresholds reflect linked-list heap integration (objective 1, C1 to C5 in docs/greenlights/objecitf_obligatoire_1/tas_noyau/01_caracterisation_probleme.md).",
+  "source": "docs/greenlights/objecitf_obligatoire_1/tas_noyau/experiences/logs/ (bump, 17 and 19 October 2026) and docs/greenlights/objecitf_obligatoire_1/tas_noyau/results/qemu/ (linked list, three identical runs on 12 November 2026)",
   "expected_suites": [
     "lib",
     "experiment_1",

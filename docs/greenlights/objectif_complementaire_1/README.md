@@ -1,14 +1,14 @@
-# Objectif complémentaire 1 – Ouvrir FerrumOS aux contributions extérieures
+# Complementary objective 1 · External contributions to FerrumOS
 
-Le [dépôt public FerrumOS](https://github.com/ferrumos-dev/ferrumos) accueille les issues et les pull requests des contributeurs externes.
+The [public FerrumOS repository](https://github.com/ferrumos-dev/ferrumos) accepts issues and pull requests from external contributors.
 
-## Livrables
+## Deliverables
 
-| Catégorie | Fichiers |
+| Topic | Files |
 | --- | --- |
-| Licence et justification | [LICENSE](./deliverables/LICENSE) · [Note de justification MIT](./deliverables/license_rationale.md) |
-| Accueil des contributeurs | [README contributeur](./deliverables/README.md) · [Guide de contribution](./deliverables/CONTRIBUTING.md) · [Périmètre de l’ouverture](./deliverables/contribution_scope.md) |
+| License and rationale | [LICENSE](./deliverables/LICENSE) · [Why the team chose MIT](./deliverables/license_rationale.md) |
+| Getting started | [Contributor README](./deliverables/README.md) · [Contribution guide](./deliverables/CONTRIBUTING.md) · [Contribution scope](./deliverables/contribution_scope.md) |
 
-## Supports de présentation et de suivi
+## Mentoring and review material
 
-- [Propositions de contributions pour le mentor](./contributions_exterieures_mentor.pdf)
+[Proposed tasks for external contributors](./contributions_exterieures_mentor.pdf)
