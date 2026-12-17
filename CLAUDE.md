@@ -9,9 +9,11 @@ team of 4). The goal is mastery of boot, paging, interrupts, scheduling and kern
 architecture with minimal `unsafe`. Code, rustdoc, comments and the documentation
 outside `docs/greenlights/` (including the PR template) are in **English**. The
 Greenlight evidence under `docs/greenlights/` is mostly in **French**, except
-`docs/greenlights/objectif_complementaire_1/deliverables/`, which is in English. The
-PDFs in `docs/dossiers/` and `docs/presentations/` stay in French; their Markdown
-summaries are in English.
+`docs/greenlights/mandatory_objective_1/` and
+`docs/greenlights/objectif_complementaire_1/deliverables/`, which are in English. The
+PDFs in `docs/dossiers/` and `docs/presentations/`, the PDF in
+`mandatory_objective_1/` and the screenshots in `kernel_heap/experiments/images/` stay
+in French; a file whose content is still French keeps its French name.
 
 Development happens in the public repository `ferrumos-dev/ferrumos` (issues, PRs,
 project board). `.github/workflows/sync-epitech.yml` copies every branch to the
@@ -224,10 +226,11 @@ Where documentation goes:
 
 New Markdown files: short `snake_case` names, relative links, spaces encoded as `%20`,
 and update the relevant index. Evidence (measurements, logs) states revision, target and
-date; attach images and long logs as CI artifacts and link them. The Greenlight folders
-are spelled `objecitf_obligatoire_1` / `_2` (existing typo, keep it so links stay valid).
+date; attach images and long logs as CI artifacts and link them. The mandatory objective 1
+folder is `mandatory_objective_1`; objective 2 keeps the spelling `objecitf_obligatoire_2`
+(existing typo, keep it so links stay valid).
 Plain-language docs for the heap objective share the glossary at
-`docs/greenlights/objecitf_obligatoire_1/tas_noyau/lexique.md`.
+`docs/greenlights/mandatory_objective_1/kernel_heap/glossary.md`.
 
 ## Team areas (for reviewers and ownership)
 

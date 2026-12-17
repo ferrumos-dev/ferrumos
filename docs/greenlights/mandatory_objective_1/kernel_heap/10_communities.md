@@ -1,32 +1,32 @@
-# 10 · Participation aux communautés techniques
+# 10 · Taking part in technical communities
 
-> **Objectif obligatoire 1**, livrable « Links and screenshots of your contributions in the communities ».
-> Exigences (novembre à mai) : **2 communautés** au moins, **5 contributions publiques**, dont **1 contribution externe**. Pour chacune : lien, date, contexte, résultat.
+> **Mandatory objective 1**, deliverable "Links and screenshots of your contributions in the communities".
+> Requirements (November to May): at least **2 communities**, **5 public contributions**, including **1 external contribution**. For each: link, date, context, result.
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
-## 1. Communautés visées
+## 1. Target communities
 
-| Communauté | Pourquoi nous | Membre référent |
+| Community | Why us | Lead member |
 |---|---|---|
-| **rust-osdev** (GitHub `rust-osdev/*`, Zulip/Discord rust-osdev) | nous dépendons de `x86_64`, `bootloader`, `bootimage`, `linked_list_allocator` et nous avons un problème reproductible à remonter | Benjamin, Elias |
-| **OSDev** (forum.osdev.org, wiki.osdev.org) | communauté historique du développement d'OS ; nos mesures d'allocateurs sous QEMU intéressent la section *OS Design & Theory* | Rayan, Mathias |
+| **rust-osdev** (GitHub `rust-osdev/*`, rust-osdev Zulip/Discord) | we depend on `x86_64`, `bootloader`, `bootimage`, `linked_list_allocator` and we have a reproducible problem to report | Benjamin, Elias |
+| **OSDev** (forum.osdev.org, wiki.osdev.org) | the historical OS development community; our allocator measurements under QEMU are of interest to the *OS Design & Theory* section | Rayan, Mathias |
 
 ## 2. Contributions
 
-**Aucune contribution publique n'a encore été faite au 12/11/2026.** Rien ne doit être ajouté ici sans lien vérifiable et capture d'écran (dans `results/communautes/`).
+**No public contribution has been made yet as of 12/11/2026.** Nothing must be added here without a verifiable link and a screenshot (in `results/communities/`).
 
-| # | Date | Qui | Communauté | Type | Lien | Contexte | Résultat | Capture |
+| # | Date | Who | Community | Type | Link | Context | Result | Screenshot |
 |---|---|---|---|---|---|---|---|---|
 | | | | | | | | | |
 
-## 3. Contributions prêtes à être publiées
+## 3. Contributions ready to publish
 
-Brouillons rédigés à partir de faits vérifiés dans le dépôt. **À relire, puis à publier par un membre de l'équipe depuis son propre compte** ; reporter ensuite le lien et la date dans le tableau ci-dessus.
+Drafts written from facts checked in the repository. **To be reviewed, then published by a team member from their own account**; then add the link and the date to the table above.
 
-### 3.1 Rapport documenté : `bootimage` ≥ 0.10.5 avec une nightly de janvier 2026 (contribution externe)
+### 3.1 Documented report: `bootimage` ≥ 0.10.5 with a January 2026 nightly (external contribution)
 
-Où : issues de `rust-osdev/bootimage`, **après avoir vérifié qu'aucune issue existante ne le couvre déjà** (si oui, commenter l'issue existante avec notre reproduction).
+Where: issues of `rust-osdev/bootimage`, **after checking that no existing issue already covers it** (if one does, comment on the existing issue with our reproduction).
 
 > **Title:** `bootimage 0.10.5 passes -Zjson-target-spec, rejected by nightly-2026-01-15`
 >
@@ -45,24 +45,24 @@ Où : issues de `rust-osdev/bootimage`, **après avoir vérifié qu'aucune issue
 >
 > **Workaround:** pin `bootimage 0.10.3`. Would it make sense to detect the toolchain before passing the flag, or to document the minimum nightly for 0.10.5 in the changelog?
 
-Erreur reproduite le 12/11/2026 (Elias) sur une copie du PoC au commit `c88bde4`, `bootimage` 0.10.5 installé à part. À faire avant de poster : vérifier qu'aucune issue existante ne couvre déjà le problème.
+Error reproduced on 12/11/2026 (Elias) on a copy of the PoC at commit `c88bde4`, with `bootimage` 0.10.5 installed separately. To do before posting: check that no existing issue already covers the problem.
 
-### 3.2 Expérience partagée : mesures d'allocateurs dans un tas de 100 Kio sous QEMU
+### 3.2 Shared experience: allocator measurements in a 100 KiB heap under QEMU
 
-Où : forum OSDev, section *OS Design & Theory* ; ou un fil Zulip rust-osdev.
+Where: OSDev forum, *OS Design & Theory* section; or a rust-osdev Zulip thread.
 
-Contenu proposé : le tableau du §3.1 de `06_prototype_decision.md` (bump 99 itérations, liste chaînée et blocs fixes à 10 000, TLSF 96 blocs), le pire cas O(n²) de la récupération des blocs fixes (243–343 µs), et une question ouverte : *comment les autres noyaux amateurs gèrent-ils la mémoire bloquée dans les classes d'un allocateur à blocs fixes ?*
+Proposed content: the table in §3.1 of `06_decision_prototype.md` (bump 99 iterations, linked list and fixed blocks at 10,000, TLSF 96 blocks), the O(n²) worst case of the fixed-block reclaim (243–343 µs), and an open question: *how do other hobby kernels handle the memory stuck in the classes of a fixed-block allocator?*
 
-### 3.3 Question avec contexte et reproduction : masquer les interruptions dans `GlobalAlloc`
+### 3.3 Question with context and reproduction: masking interrupts in `GlobalAlloc`
 
-Où : Zulip/Discord rust-osdev, ou forum OSDev.
+Where: rust-osdev Zulip/Discord, or the OSDev forum.
 
-Contexte : notre verrou du tas (`spin::Mutex`) ne masque pas les interruptions (limite de `09_integration.md`). Question : vaut-il mieux `without_interrupts` dans `alloc`/`dealloc`, ou interdire l'allocation dans les gestionnaires et le vérifier ? Joindre le lien vers `src/allocator.rs` une fois la PR fusionnée.
+Context: our heap lock (`spin::Mutex`) does not mask interrupts (limit in `09_integration.md`). Question: is it better to use `without_interrupts` in `alloc`/`dealloc`, or to forbid allocation in handlers and check for it? Attach the link to `src/allocator.rs` once the PR is merged.
 
-### 3.4 Retour d'expérience sur `linked_list_allocator`
+### 3.4 Feedback on `linked_list_allocator`
 
-Où : discussion ou issue de `rust-osdev/linked-list-allocator`, seulement si nos mesures apportent quelque chose (par exemple le comportement avec des alignements jusqu'à 1 024 o sans perte de padding). Relire d'abord le code de la crate pour ne pas signaler un comportement qu'elle gère déjà.
+Where: a discussion or issue on `rust-osdev/linked-list-allocator`, only if our measurements bring something new (for example the behavior with alignments up to 1,024 B without padding loss). Read the crate's code first so as not to report a behavior it already handles.
 
-### 3.5 Réponse à une question d'un autre
+### 3.5 Answering someone else's question
 
-À chercher dans le digest hebdomadaire et sur le forum OSDev : une question sur les allocateurs de tas ou les tests sous QEMU à laquelle nos mesures permettent de répondre.
+To look for in the weekly digest and on the OSDev forum: a question about heap allocators or testing under QEMU that our measurements can answer.

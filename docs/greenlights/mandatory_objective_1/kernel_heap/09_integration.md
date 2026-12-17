@@ -1,74 +1,74 @@
-# 09 · Intégration et mesures avant / après
+# 09 · Integration and before / after measurements
 
-> **Objectif obligatoire 1**, livrables « Proof of integration: commit or merge, demonstration, tests » et « Before and after measurements on the success criteria ».
-> Intégration réalisée le 12 novembre 2026 (Elias Lebrun). Commitée dans `18fd351` sur la branche `obj1/heap-allocator`, **pas encore fusionnée** : la preuve « commit / merge » sera le lien de la PR une fois relue (voir §6).
+> **Mandatory objective 1**, deliverables "Proof of integration: commit or merge, demonstration, tests" and "Before and after measurements on the success criteria".
+> Integration done on 12 November 2026 (Elias Lebrun). Committed in `18fd351` on the `obj1/heap-allocator` branch, **not yet merged**: the "commit / merge" evidence will be the PR link once it has been reviewed (see §6).
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
-## 1. Ce qui a été intégré
+## 1. What was integrated
 
-En clair, l’intégration a consisté à :
+In plain words, the integration consisted of:
 
-- **Remplacer la façon dont le noyau gère sa réserve de mémoire.** L’ancien allocateur, qui ne réutilisait jamais la mémoire rendue, laisse la place à la liste chaînée choisie dans la [note 08](08_note_decision.md). Le reste du noyau n’a rien eu à changer : il demande et rend la mémoire exactement comme avant.
-- **Partager un seul code entre les mesures et le noyau.** Les allocateurs vivent dans une petite bibliothèque, `ferrum_alloc`, utilisée à la fois par le banc de mesure et par le noyau. Ce qui a été mesuré est donc exactement ce qui tourne.
-- **Garder l’ancien comportement rejouable.** Une option de compilation permet de reconstruire le noyau d’octobre, pour refaire la mesure « avant » quand on veut.
-- **Rendre la mémoire observable.** Le noyau sait maintenant dire combien de mémoire il utilise réellement et à quel point elle est émiettée (critère C7).
-- **Ajouter une épreuve.** L’expérience 6 vérifie que la mémoire rendue en petits morceaux peut resservir pour de gros morceaux.
-- **Empêcher un retour en arrière.** Les vérifications automatiques échouent désormais si quelqu’un remet un allocateur qui ne tient pas les critères. Rejouer l’ancien allocateur les fait échouer sur 3 règles (§4).
+- **Replacing the way the kernel manages its memory reserve.** The old allocator, which never reused returned memory, gives way to the linked list chosen in [note 08](08_decision_note.md). The rest of the kernel did not have to change anything: it asks for and gives back memory exactly as before.
+- **Sharing a single code base between the measurements and the kernel.** The allocators live in a small library, `ferrum_alloc`, used both by the measurement benchmark and by the kernel. What was measured is therefore exactly what runs.
+- **Keeping the old behavior replayable.** A build option rebuilds the October kernel, to redo the "before" measurement whenever needed.
+- **Making memory observable.** The kernel can now tell how much memory it really uses and how fragmented it is (criterion C7).
+- **Adding a test.** Experiment 6 checks that memory returned in small pieces can be used again for large pieces.
+- **Preventing a step backward.** The automatic checks now fail if someone puts back an allocator that does not meet the criteria. Replaying the old allocator makes them fail on 3 rules (§4).
 
-Le détail fichier par fichier, preuve de ce qui a changé dans le code, est en [annexe](#annexe--détail-des-fichiers-modifiés). Les mots techniques sont expliqués dans le [lexique](lexique.md).
+The file-by-file detail, evidence of what changed in the code, is in the [appendix](#appendix--changed-files-in-detail). The technical words are explained in the [glossary](glossary.md).
 
-## 2. Ce que l'intégration remplace et rend possible
+## 2. What the integration replaces and makes possible
 
-- **Remplace** l'allocateur à pointeur, qui ne rendait la mémoire que lorsque tout était libéré.
-- **Rend possible** un noyau qui tourne longtemps : la quantité totale allouée n'est plus plafonnée par la taille du tas. Avec le bump, 100 Kio alloués au total (même libérés) suffisaient à arrêter le noyau.
-- **Rend observable** la mémoire réellement vivante (`live_bytes`) et la fragmentation (limites 4 et 5 du compte rendu d'octobre, critère C7). Le shell et le moniteur de Rayan peuvent les afficher.
-- **Garde le « avant » rejouable** : `--no-default-features --features heap-bump` reconstruit exactement le noyau d'octobre.
+- **Replaces** the pointer allocator, which only gave memory back once everything was freed.
+- **Makes possible** a kernel that runs for a long time: the total amount allocated is no longer capped by the heap size. With the bump, 100 KiB allocated in total (even if freed) was enough to stop the kernel.
+- **Makes observable** the memory actually live (`live_bytes`) and the fragmentation (limits 4 and 5 of the October report, criterion C7). Rayan's shell and monitor can display them.
+- **Keeps the "before" replayable**: `--no-default-features --features heap-bump` rebuilds exactly the October kernel.
 
-## 3. Mesures avant / après sur les critères d'octobre
+## 3. Before / after measurements on the October criteria
 
-Avant = bump (octobre, reproduit le 12/11). Après = liste chaînée intégrée, 3 exécutions de la suite QEMU complète, valeurs identiques aux 3 exécutions.
+Before = bump (October, reproduced on 12/11). After = integrated linked list, 3 runs of the complete QEMU suite, values identical across the 3 runs.
 
-| # | Critère | Seuil | **Avant** | **Après** | Atteint ? |
+| # | Criterion | Threshold | **Before** | **After** | Met? |
 |---|---|---|---|---|---|
-| C1 | exp2, itérations tenues | ≥ 10 000 | **99** | **10 000** | ✅ (×101) |
-| C2 | exp1, épuisements | 0 | 13 | **0** | ✅ |
-| C2 | `long_run`, refus sur 100 000 opérations (banc hôte) | 0 | 2 058 | **0** | ✅ |
-| C3 | erreurs, toutes expériences, exp1 sur 6 graines | 0 | 0 | **0** | ✅ |
-| C4 | exp3, capacité en blocs de 1 Kio | ≥ 95 | 100 | **100** | ✅ (aucune perte) |
-| C4 | exp6, blocs de 1 Kio après des blocs de 64 o | ≥ 95 | 100 | **100** | ✅ |
-| C5 | `used` après libération complète (exp1, exp3, exp6) | 0 | 0 | **0** | ✅ |
-| C6 | p99 par opération sur l'hôte, exp1 / `long_run` | ≤ 1 000 ns | 17–23 / 22–23 ns | **51–54 / 51–52 ns** | ✅ (20× sous le seuil) |
-| C7 | mémoire vivante et fragmentation exposées | oui | non | **oui** | ✅ |
+| C1 | exp2, iterations held | ≥ 10,000 | **99** | **10,000** | ✅ (×101) |
+| C2 | exp1, exhaustions | 0 | 13 | **0** | ✅ |
+| C2 | `long_run`, refusals over 100,000 operations (host benchmark) | 0 | 2,058 | **0** | ✅ |
+| C3 | errors, all experiments, exp1 with 6 seeds | 0 | 0 | **0** | ✅ |
+| C4 | exp3, capacity in 1 KiB blocks | ≥ 95 | 100 | **100** | ✅ (no loss) |
+| C4 | exp6, 1 KiB blocks after 64 B blocks | ≥ 95 | 100 | **100** | ✅ |
+| C5 | `used` after complete free (exp1, exp3, exp6) | 0 | 0 | **0** | ✅ |
+| C6 | p99 per operation on the host, exp1 / `long_run` | ≤ 1,000 ns | 17–23 / 22–23 ns | **51–54 / 51–52 ns** | ✅ (20× below the threshold) |
+| C7 | live memory and fragmentation exposed | yes | no | **yes** | ✅ |
 
-Mesure « mémoire utilisée » d'exp2 : **101 632 o avant, 256 o après**, soit exactement les 4 blocs de 64 o réellement vivants.
+exp2 "used memory" measurement: **101,632 B before, 256 B after**, exactly the 4 live 64 B blocks.
 
-**Tous les critères sont atteints.** Le prix est visible en C6 : une opération coûte environ 2,5 fois plus qu'avec le bump (qui ne faisait qu'avancer un pointeur), tout en restant 20 fois sous le seuil.
+**All criteria are met.** The price shows in C6: an operation costs about 2.5 times more than with the bump (which only moved a pointer forward), while staying 20 times below the threshold.
 
-Sous QEMU, à titre indicatif (cycles, ±20 %) : exp1 passe de 666 M à 780 M cycles en médiane (+17 %, dans le bruit). La boucle d'exp2 coûte environ 11 300 cycles par itération après (écriture d'1 Kio comprise), contre 11 700 pour les 99 itérations du bump.
+Under QEMU, for information (cycles, ±20%): exp1 goes from 666 M to 780 M cycles at the median (+17%, within the noise). The exp2 loop costs about 11,300 cycles per iteration after (including writing 1 KiB), versus 11,700 for the bump's 99 iterations.
 
-## 4. Preuve que ça marche : tests
+## 4. Evidence that it works: tests
 
-| Niveau | Quoi | Résultat du 12/11 |
+| Level | What | Result of 12/11 |
 |---|---|---|
-| Tests unitaires (hôte) | 9 tests dans `libs/ferrum_alloc` : réutilisation, alignement sans perte, épuisement, double libération, capacité, changement de profil, repli | 9/9 ✅ (`cargo test`) |
-| Tests noyau (QEMU) | 9 tests de capacité + 6 images d'expériences | 7/7 images ✅, 3 exécutions |
-| Garde-fou de non-régression | `baseline.json` relevé aux critères | Rejouer le bump donne **❌ 3 règles violées** (`exp1.exhaustions`, `exp2.iterations`, `exp2.used_after`) : la CI bloquerait un retour en arrière. Voir `results/qemu/bump_run1_report.md`. |
-| Banc de décision en CI | job `heap-allocator` de `kernel-tests.yml` | à vérifier au premier passage en CI |
+| Unit tests (host) | 9 tests in `libs/ferrum_alloc`: reuse, alignment without loss, exhaustion, double free, capacity, profile change, fallback | 9/9 ✅ (`cargo test`) |
+| Kernel tests (QEMU) | 9 capability tests + 6 experiment images | 7/7 images ✅, 3 runs |
+| Non-regression guard | `baseline.json` raised to the criteria | Replaying the bump gives **❌ 3 rules violated** (`exp1.exhaustions`, `exp2.iterations`, `exp2.used_after`): CI would block a step backward. See `results/qemu/bump_run1_report.md`. |
+| Decision benchmark in CI | `heap-allocator` job of `kernel-tests.yml` | to be checked on the first CI run |
 
-## 5. Démonstration
+## 5. Demonstration
 
-À faire en suivi ou à la soutenance (2 minutes) :
+To do at a follow-up or at the defense (2 minutes):
 
 ```sh
 cd POC/ferrum_Poc_adaptative_sheduller
-# Avant : exp2 s'arrête à 99
+# Before: exp2 stops at 99
 cargo test --no-default-features --features heap-bump --test experiment_2
-# Après : exp2 atteint 10 000
+# After: exp2 reaches 10,000
 cargo test --test experiment_2
 ```
 
-Sortie attendue, avant puis après :
+Expected output, before then after:
 
 ```
 heap allocator: bump
@@ -79,37 +79,37 @@ heap allocator: linked_list
 	freed memory is reusable: yes
 ```
 
-(Extraits de `results/qemu/bump_run1_2026-11-12.log` et `results/qemu/linked-list_run1_2026-11-12.log`.)
+(Excerpts from `results/qemu/bump_run1_2026-11-12.log` and `results/qemu/linked-list_run1_2026-11-12.log`.)
 
-Une capture d'écran de la démonstration reste à ajouter dans `results/` le jour où elle est faite.
+A screenshot of the demonstration still has to be added to `results/` on the day it is done.
 
-## 6. Reste à faire pour que la preuve soit complète
+## 6. Still to do for the evidence to be complete
 
-- [ ] Relecture de la PR par un autre membre (Rayan ou Mathias), puis merge sur `main` → **ajouter ici le lien de la PR et le hash du commit de merge**.
-- [ ] Premier passage vert de `kernel-tests.yml` en CI → **ajouter le lien du run**.
-- [ ] Mettre à jour la note d'architecture (T04, contrat `MemoryReporter`) : le relevé mémoire peut maintenant venir de `allocator::stats()` (`live_bytes`, `free`).
+- [ ] PR review by another member (Rayan or Mathias), then merge into `main` → **add the PR link and the merge commit hash here**.
+- [ ] First green run of `kernel-tests.yml` in CI → **add the run link**.
+- [ ] Update the architecture note (T04, `MemoryReporter` contract): the memory snapshot can now come from `allocator::stats()` (`live_bytes`, `free`).
 
-## 7. Limites reconnues
+## 7. Acknowledged limits
 
-- **Pas de masquage des interruptions** pendant que le verrou du tas est tenu : si un gestionnaire d'interruption allouait, le noyau se bloquerait. Aucun ne le fait aujourd'hui ; à corriger (`without_interrupts`) avant d'allouer dans un gestionnaire.
-- **Un seul cœur, pas de vrai multi-tâches** : la concurrence réelle n'est toujours pas testée (expérience 5, limite A du compte rendu d'octobre).
-- **Coût linéaire** en nombre de trous : la solution ne tiendrait pas une charge de milliers de petits blocs vivants très fragmentés ; le scénario le plus dur mesuré compte 48 blocs vivants.
-- **Tas fixe de 100 Kio** : la réutilisation est résolue, la taille ne l'est pas. Une demande unique de plus de 100 Kio échoue toujours.
-- **Échec d'allocation toujours fatal sur le chemin standard** (`Box`, `Vec`) : l'allocateur renvoie un pointeur nul, Rust appelle le gestionnaire d'erreur d'allocation, le noyau panique. Il arrive simplement beaucoup plus tard.
-- **Les mesures noyau ont été faites avec QEMU 10.2.1**, pas 11.1.0 comme en octobre : les grandeurs déterministes sont identiques, les cycles ne sont pas comparables entre les deux.
+- **No interrupt masking** while the heap lock is held: if an interrupt handler allocated, the kernel would block. None does today; to be fixed (`without_interrupts`) before allocating in a handler.
+- **Single core, no real multitasking**: real concurrency is still not tested (experiment 5, limit A of the October report).
+- **Linear cost** in the number of holes: the solution would not hold a workload of thousands of small, highly fragmented live blocks; the hardest scenario measured has 48 live blocks.
+- **Fixed 100 KiB heap**: reuse is solved, size is not. A single request larger than 100 KiB still fails.
+- **Allocation failure still fatal on the standard path** (`Box`, `Vec`): the allocator returns a null pointer, Rust calls the allocation error handler, the kernel panics. It simply happens much later.
+- **The kernel measurements were made with QEMU 10.2.1**, not 11.1.0 as in October: the deterministic values are identical, cycle counts are not comparable between the two.
 
-## Annexe · Détail des fichiers modifiés
+## Appendix · Changed files in detail
 
-| Fichier | Changement |
+| File | Change |
 |---|---|
-| `libs/ferrum_alloc/` | **nouveau** : bibliothèque `no_std` sans dépendance : bump, liste chaînée (A), blocs fixes (B/B'), statistiques communes, 9 tests unitaires |
-| `POC/ferrum_Poc_adaptative_sheduller/Cargo.toml` | dépendance `ferrum_alloc` ; features `heap-linked-list` (**défaut**), `heap-fixed-block`, `heap-bump` ; image `experiment_6` |
-| `POC/.../src/allocator.rs` | l'allocateur global devient `Locked<KernelHeap>` ; l'API publique (`stats`, `try_alloc`, `free`, `HEAP_START`, `HEAP_SIZE`) est inchangée, `HeapStats` gagne `live_bytes`, `largest_free_block`, `rejected_frees`, `fragmentation_permille()` |
-| `POC/.../src/experiments.rs` | exp1 publie `exhaustions=` dans son RECORD ; **nouvelle expérience 6** (changement de profil) |
-| `POC/.../src/testing.rs` | `Record::report_with` pour des champs supplémentaires |
-| `POC/.../src/lib.rs` | chaque image affiche l'allocateur compilé (`heap allocator: linked_list`) |
-| `POC/.../tests/experiment_6.rs` | image dédiée à l'expérience 6 |
-| `POC/.../tests/baseline.json` | **seuils relevés aux critères de réussite** (voir §3) |
-| `scripts/kernel_tests/test_results.py` | les exécutions de référence deviennent celles de la liste chaînée ; nouveau test : les journaux bump d'octobre sont désormais **rejetés** par la baseline (12/12 tests ✅) |
-| `.github/workflows/kernel-tests.yml` | déclenché aussi par `libs/ferrum_alloc/**` et `research/heap-allocator/**` ; nouveau job qui lance les tests unitaires et le banc |
-| `POC/.../test_environment.md` | allocateur et version de QEMU mis à jour |
+| `libs/ferrum_alloc/` | **new**: `no_std` library with no dependencies: bump, linked list (A), fixed blocks (B/B'), shared statistics, 9 unit tests |
+| `POC/ferrum_Poc_adaptative_sheduller/Cargo.toml` | `ferrum_alloc` dependency; features `heap-linked-list` (**default**), `heap-fixed-block`, `heap-bump`; `experiment_6` image |
+| `POC/.../src/allocator.rs` | the global allocator becomes `Locked<KernelHeap>`; the public API (`stats`, `try_alloc`, `free`, `HEAP_START`, `HEAP_SIZE`) is unchanged, `HeapStats` gains `live_bytes`, `largest_free_block`, `rejected_frees`, `fragmentation_permille()` |
+| `POC/.../src/experiments.rs` | exp1 publishes `exhaustions=` in its RECORD; **new experiment 6** (profile change) |
+| `POC/.../src/testing.rs` | `Record::report_with` for extra fields |
+| `POC/.../src/lib.rs` | each image prints the compiled allocator (`heap allocator: linked_list`) |
+| `POC/.../tests/experiment_6.rs` | image dedicated to experiment 6 |
+| `POC/.../tests/baseline.json` | **thresholds raised to the success criteria** (see §3) |
+| `scripts/kernel_tests/test_results.py` | the reference runs become those of the linked list; new test: the October bump logs are now **rejected** by the baseline (12/12 tests ✅) |
+| `.github/workflows/kernel-tests.yml` | also triggered by `libs/ferrum_alloc/**` and `research/heap-allocator/**`; new job that runs the unit tests and the benchmark |
+| `POC/.../test_environment.md` | allocator and QEMU version updated |

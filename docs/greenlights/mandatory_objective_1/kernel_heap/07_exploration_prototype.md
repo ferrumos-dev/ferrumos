@@ -1,64 +1,64 @@
-# 07 · Prototype d'exploration : TLSF (Two-Level Segregated Fit)
+# 07 · Exploration prototype: TLSF (Two-Level Segregated Fit)
 
-> **Objectif obligatoire 1**, livrable « Exploration prototype: code, hypothesis stated beforehand, result including a negative one ».
-> Pas de décision attachée : il s'agit de tester une piste que l'équipe ne maîtrise pas.
+> **Mandatory objective 1**, deliverable "Exploration prototype: code, hypothesis stated beforehand, result including a negative one".
+> No decision attached: the point is to test a lead the team has not mastered.
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
-## 1. Pourquoi cette piste
+## 1. Why this lead
 
-Repérée pendant l'état de l'art (`05_etat_de_l_art.md`, entrée du journal du 12/11/2026) : TLSF est l'allocateur des systèmes temps réel (Masmano et al., ECRTS 2004). Il promet allocation et libération en **temps constant**, là où nos deux candidats ont chacun un chemin en O(n) (parcours de liste pour A, vidange des listes pour B'). Personne dans l'équipe n'a implémenté ni utilisé un allocateur à deux niveaux de listes ségrégées et bitmaps.
+Spotted during the state of the art (`05_state_of_the_art.md`, log entry of 12/11/2026): TLSF is the allocator of real-time systems (Masmano et al., ECRTS 2004). It promises allocation and free in **constant time**, whereas each of our two candidates has an O(n) path (list traversal for A, draining the lists for B'). Nobody in the team had implemented or used an allocator with two levels of segregated lists and bitmaps.
 
-Pour explorer sans tout réécrire, le prototype utilise la crate **`rlsf` 0.2.3** (yvt, MIT/Apache-2.0, publiée le 27/07/2026), branchée dans le même banc que les candidats.
+To explore without rewriting everything, the prototype uses the **`rlsf` 0.2.3** crate (yvt, MIT/Apache-2.0, published on 27/07/2026), plugged into the same benchmark as the candidates.
 
-## 2. Hypothèse, écrite avant la mesure (12 novembre 2026)
+## 2. Hypothesis, written before the measurement (12 November 2026)
 
-> **H1.** TLSF tient les mêmes critères de réutilisation que la liste chaînée : exp2 ≥ 10 000, exp1 sans épuisement, `long_run` sans refus, 0 erreur.
+> **H1.** TLSF meets the same reuse criteria as the linked list: exp2 ≥ 10,000, exp1 without exhaustion, `long_run` without refusals, 0 errors.
 >
-> **H2.** Son p99 par opération est **inférieur** à celui de la liste chaînée sur `long_run` (charge fragmentée), parce qu'il ne parcourt pas de liste.
+> **H2.** Its p99 per operation is **lower** than the linked list's on `long_run` (fragmented workload), because it does not traverse a list.
 >
-> **H3.** Contrepartie attendue : un en-tête par bloc (*boundary tag*), donc une capacité exp3 **inférieure à 100** blocs de 1 Kio, que nous estimons entre 96 et 99.
+> **H3.** Expected trade-off: one header per block (*boundary tag*), hence an exp3 capacity **below 100** blocks of 1 KiB, which we estimate between 96 and 99.
 >
-> **Ce qui ferait abandonner la piste** : H3 sous 95 blocs (critère C4 manqué), ou un p99 qui n'est pas meilleur que celui de A ou B' (aucun gain sur le seul point où TLSF devrait l'emporter).
+> **What would make us drop the lead**: H3 below 95 blocks (criterion C4 missed), or a p99 that is no better than A's or B''s (no gain on the one point where TLSF should win).
 
-## 3. Protocole
+## 3. Protocol
 
-Identique au prototype de décision (`06_prototype_decision.md`) : même tas de 100 Kio aligné sur 4 Kio, mêmes scénarios, mêmes graines, même machine, même compilation (`--release`), tas neuf pour chaque scénario.
+Identical to the decision prototype (`06_decision_prototype.md`): same 100 KiB heap aligned on 4 KiB, same scenarios, same seeds, same machine, same build (`--release`), fresh heap for each scenario.
 
-Différence assumée : `rlsf` n'expose pas de statistiques (`used`, fragmentation). Ces colonnes valent « n/a » ; C5 et C7 ne sont donc pas évaluables pour TLSF.
+Deliberate difference: `rlsf` exposes no statistics (`used`, fragmentation). Those columns read "n/a"; C5 and C7 therefore cannot be assessed for TLSF.
 
-Code : `research/heap-allocator/bench/src/heaps.rs` (type `Tlsf`), configuration `Tlsf<'static, u16, u16, 12, 16>`.
+Code: `research/heap-allocator/bench/src/heaps.rs` (type `Tlsf`), configuration `Tlsf<'static, u16, u16, 12, 16>`.
 
-## 4. Résultat (mesuré le 12 novembre 2026, après l'écriture de l'hypothèse)
+## 4. Result (measured on 12 November 2026, after the hypothesis was written)
 
-Fichiers bruts : `results/host/bench_run{1,2,3}_2026-11-12.{md,json}`, ligne « X tlsf ».
+Raw files: `results/host/bench_run{1,2,3}_2026-11-12.{md,json}`, row "X tlsf".
 
-| Mesure | TLSF | A · liste chaînée | B' · blocs fixes + reclaim |
+| Measurement | TLSF | A · linked list | B' · fixed blocks + reclaim |
 |---|---|---|---|
-| exp2 itérations | 10 000 | 10 000 | 10 000 |
-| exp1 épuisements, 6 graines | 0 | 0 | 0 |
-| `long_run` refus | 0 | 0 | 0 |
-| erreurs, tous scénarios | 0 | 0 | 0 |
-| exp3 capacité (blocs de 1 Kio) | **96** / 96 / 96 | 100 | 100 |
-| blocs de 64 o avant saturation (changement de profil) | **1 066** | 1 600 | 1 600 |
-| p99 exp1 (ns, 3 exécutions) | 49 / 48 / 48 | 52 / 54 / 51 | 28 / 28 / 29 |
-| p99 `long_run` (ns) | 49 / 47 / 48 | 52 / 51 / 51 | 30 / 29 / 29 |
-| 1re allocation après changement de profil (ns) | 37 / 26 / 26 | 77 / 22 / 28 | 243 266 / 342 751 / 242 589 |
+| exp2 iterations | 10,000 | 10,000 | 10,000 |
+| exp1 exhaustions, 6 seeds | 0 | 0 | 0 |
+| `long_run` refusals | 0 | 0 | 0 |
+| errors, all scenarios | 0 | 0 | 0 |
+| exp3 capacity (1 KiB blocks) | **96** / 96 / 96 | 100 | 100 |
+| 64 B blocks before saturation (profile change) | **1,066** | 1,600 | 1,600 |
+| exp1 p99 (ns, 3 runs) | 49 / 48 / 48 | 52 / 54 / 51 | 28 / 28 / 29 |
+| `long_run` p99 (ns) | 49 / 47 / 48 | 52 / 51 / 51 | 30 / 29 / 29 |
+| 1st allocation after the profile change (ns) | 37 / 26 / 26 | 77 / 22 / 28 | 243,266 / 342,751 / 242,589 |
 
-| Hypothèse | Verdict |
+| Hypothesis | Verdict |
 |---|---|
-| **H1** mêmes critères de réutilisation que A | **Confirmée.** |
-| **H2** p99 inférieur à celui de A sur `long_run` | **Non démontrée.** 47–49 ns contre 51–52 ns : 2 à 5 ns d'écart, du même ordre que la variation entre exécutions et que le coût du chronomètre. Sur une charge de 48 blocs vivants, la liste de A reste trop courte pour que le temps constant de TLSF se voie. |
-| **H3** capacité exp3 entre 96 et 99 | **Confirmée, à la borne basse : 96.** L'en-tête par bloc coûte 4 % sur des blocs de 1 Kio, et **33 %** sur des blocs de 64 o (1 066 au lieu de 1 600), ce que nous n'avions pas anticipé. |
+| **H1** same reuse criteria as A | **Confirmed.** |
+| **H2** lower p99 than A on `long_run` | **Not demonstrated.** 47–49 ns versus 51–52 ns: a 2 to 5 ns gap, of the same order as the variation between runs and the cost of the timer. With a workload of 48 live blocks, A's list stays too short for TLSF's constant time to show. |
+| **H3** exp3 capacity between 96 and 99 | **Confirmed, at the low end: 96.** The per-block header costs 4% on 1 KiB blocks, and **33%** on 64 B blocks (1,066 instead of 1,600), which we had not anticipated. |
 
-## 5. Conclusion : piste écartée pour l'instant
+## 5. Conclusion: lead dropped for now
 
-La condition d'abandon fixée à l'avance est remplie : aucun gain de p99 mesurable sur A, et un coût mémoire réel sur les petits blocs, qui sont la majorité des allocations d'un noyau. **TLSF n'est pas retenu.**
+The drop condition set in advance is met: no measurable p99 gain over A, and a real memory cost on small blocks, which make up most of a kernel's allocations. **TLSF is not chosen.**
 
-Ce que l'exploration apporte quand même :
+What the exploration brings anyway:
 
-- le seul allocateur testé dont le pire cas reste petit **partout**, y compris sur le changement de profil ; c'est l'argument à ressortir si FerrumOS ajoute un jour des contraintes temps réel ;
-- la confirmation chiffrée que les en-têtes par bloc coûtent cher avec un tas de 100 Kio, ce qui a conforté le choix d'allocateurs sans en-tête (A et B stockent leurs métadonnées dans les blocs libres seulement) ;
-- une prise en main de `rlsf` : 30 lignes d'adaptation, aucune difficulté de compilation `no_std`.
+- the only allocator tested whose worst case stays small **everywhere**, including on the profile change; this is the argument to bring back if FerrumOS ever adds real-time constraints;
+- quantified confirmation that per-block headers are expensive with a 100 KiB heap, which strengthened the choice of header-free allocators (A and B store their metadata in free blocks only);
+- hands-on experience with `rlsf`: 30 lines of adapter code, no difficulty building for `no_std`.
 
-À rouvrir si : un tas beaucoup plus grand (la part de l'en-tête baisse), ou une contrainte de latence au pire cas.
+To reopen if: a much larger heap (the header's share drops), or a worst-case latency constraint.

@@ -1,94 +1,94 @@
-# 01 · Caractérisation du problème difficile : la réutilisation du tas noyau
+# 01 · Characterizing the hard problem: reusing the kernel heap
 
-> **Objectif obligatoire 1** du guide Tech 4, livrable « Characterization note on the hard problem, dated October, with the success criteria ».
+> **Mandatory objective 1** of the Tech 4 guide, deliverable "Characterization note on the hard problem, dated October, with the success criteria".
 >
 > | | |
 > |---|---|
-> | Problème identifié et mesuré | **17 octobre 2026** (Rayan Benhabiles, [compte rendu des expériences 1 et 2](experiences/compte_rendu_experiences_1_2.md)) |
-> | Mesures complétées | 19 octobre 2026 (expériences 3 à 5) |
-> | Note formalisée | **12 novembre 2026** (Elias Lebrun), avant toute mesure des solutions candidates |
-> | Reformulation pour un public large | 15 novembre 2026 : vocabulaire simplifié, **critères et seuils inchangés** |
-> | Validation mentor | **à obtenir** au prochain suivi (le guide l’attend avant fin octobre : retard à assumer devant le mentor) |
+> | Problem identified and measured | **17 October 2026** (Rayan Benhabiles, [report of experiments 1 and 2](experiments/experiments_1_2_report.md)) |
+> | Measurements completed | 19 October 2026 (experiments 3 to 5) |
+> | Note formalized | **12 November 2026** (Elias Lebrun), before any measurement of the candidate solutions |
+> | Rewritten for a broad audience | 15 November 2026: simpler vocabulary, **criteria and thresholds unchanged** |
+> | Mentor validation | **still needed** at the next follow-up (the guide expects it before the end of October: a delay to own up to with the mentor) |
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
 ---
 
-## En bref
+## In short
 
-- **Ce que FerrumOS doit faire.** Tourner longtemps : ses différentes parties (shell, ordonnanceur, pilotes) prennent sans cesse de la mémoire puis la rendent.
-- **Ce qu’il ne sait pas faire.** Réutiliser la mémoire rendue. Elle reste perdue tant qu’il reste quelque chose en cours d’utilisation, c’est-à-dire en pratique toujours.
-- **Ce que donne la solution simple en place.** Un test qui prend et rend 1 Kio en boucle s’arrête au **99e tour sur 10 000** : la réserve est vide alors que presque rien n’est réellement utilisé.
-- **Quand le problème sera résolu.** Quand les **sept critères chiffrés** du §4 seront atteints, par exemple 10 000 tours sur 10 000 dans ce même test.
+- **What FerrumOS must do.** Run for a long time: its different parts (shell, scheduler, drivers) constantly take memory and give it back.
+- **What it cannot do.** Reuse the memory it gives back. That memory stays lost as long as anything is still in use, which in practice is always.
+- **What the current simple solution gives.** A test that takes and returns 1 KiB in a loop stops at **round 99 out of 10,000**: the reserve is empty while almost nothing is actually in use.
+- **When the problem will be solved.** When the **seven quantified criteria** in §4 are met, for example 10,000 rounds out of 10,000 in that same test.
 
-## 1. Énoncé du problème
+## 1. Problem statement
 
-Le noyau de FerrumOS dispose d’une petite réserve de mémoire, le **tas**, de 100 Kio. Toutes ses parties y puisent : le shell pour le texte tapé, l’ordonnanceur pour la liste des tâches, les pilotes pour leurs files d’attente. Chacune prend de la mémoire, s’en sert, puis la rend.
+The FerrumOS kernel has a small memory reserve, the **heap**, of 100 KiB. All its parts draw from it: the shell for the typed text, the scheduler for the task list, the drivers for their queues. Each takes memory, uses it, then gives it back.
 
-Pour tourner longtemps, le noyau doit **réutiliser la mémoire rendue**. La quantité totale qu’il utilise au cours de sa vie ne doit pas être limitée par la taille de la réserve, seulement la quantité utilisée à un instant donné.
+To run for a long time, the kernel must **reuse the memory it gives back**. The total amount it uses over its lifetime must not be limited by the size of the reserve, only the amount used at a given moment.
 
-Aujourd’hui, ce n’est pas le cas : la mémoire rendue n’est réutilisée que lorsque **tout** a été rendu en même temps. Un noyau garde toujours quelque chose en cours d’utilisation, donc en pratique la mémoire rendue n’est jamais réutilisée. Le système s’arrête quand la réserve a été traversée une fois.
+Today this is not the case: returned memory is only reused once **everything** has been given back at the same time. A kernel always keeps something in use, so in practice returned memory is never reused. The system stops once it has gone through the reserve once.
 
-## 2. Ce qui le rend difficile
+## 2. What makes it hard
 
-| Contrainte | Ce qu’elle impose | Conséquence sur la solution |
+| Constraint | What it requires | Consequence for the solution |
 |---|---|---|
-| **Ressources** | Une réserve petite et fixe, sans autre système en dessous pour fournir de la mémoire | L’organisation de la mémoire doit tenir dans la mémoire elle-même, sans en gaspiller |
-| **Fiabilité** | Une erreur dans la gestion de la mémoire abîme tout le noyau, donc toute la machine | Prouver par des tests que rien n’est abîmé, avant de chercher la vitesse |
-| **Temps** | Le noyau doit répondre vite, y compris à terme pendant les interruptions du matériel | Un coût par opération borné et mesuré, y compris dans les cas lents, pas seulement en moyenne |
-| **Compatibilité** | Le langage Rust impose la forme des demandes, avec des contraintes d’alignement | Respecter ces contraintes sans perdre de place |
-| **Concurrence** | Plusieurs traitements peuvent demander de la mémoire, et une interruption peut survenir en plein milieu | Ne jamais bloquer le système ; garder la protection actuelle par verrou |
-| **Mesure** | Les temps mesurés dans la machine simulée varient de 15 à 20 % d’une exécution à l’autre | Juger d’abord sur des mesures qui ne varient pas (nombre de tours, d’erreurs, d’octets) |
+| **Resources** | A small, fixed reserve, with no other system underneath to provide memory | The memory's bookkeeping must fit inside the memory itself, without wasting any |
+| **Reliability** | An error in memory management damages the whole kernel, and so the whole machine | Prove through tests that nothing is damaged, before looking for speed |
+| **Time** | The kernel must respond quickly, eventually including during hardware interrupts | A bounded, measured cost per operation, including in the slow cases, not just on average |
+| **Compatibility** | The Rust language dictates the shape of requests, with alignment constraints | Respect these constraints without wasting space |
+| **Concurrency** | Several pieces of work can ask for memory, and an interrupt can arrive right in the middle | Never block the system; keep the current lock-based protection |
+| **Measurement** | Timings measured in the simulated machine vary by 15 to 20% from one run to the next | Judge first on measurements that do not vary (number of rounds, errors, bytes) |
 
-## 3. Ce que donne l’approche simple, mesuré
+## 3. What the simple approach gives, measured
 
-L’approche simple est celle en place : un allocateur « à pointeur » (*bump*). Il avance d’un cran à chaque demande, comme une pile de feuilles qu’on prend sans jamais remettre. Il ne revient au début que si **toutes** les demandes ont été rendues.
+The simple approach is the one in place: a "pointer" allocator (*bump*). It moves forward one notch at each request, like a stack of sheets you take without ever putting any back. It only goes back to the start if **all** requests have been given back.
 
-Mesures du 17 et du 19 octobre 2026, 3 exécutions identiques dans la machine simulée QEMU. Elles ont été **reproduites à l’identique le 12 novembre 2026** (voir [`results/qemu/`](results/qemu/)).
+Measurements from 17 and 19 October 2026, 3 identical runs in the QEMU simulated machine. They were **reproduced identically on 12 November 2026** (see [`results/qemu/`](results/qemu/)).
 
-| Expérience | Résultat | Ce que ça montre |
+| Experiment | Result | What it shows |
 |---|---|---|
-| **exp2** · garder 4 petits blocs, puis prendre et rendre 1 Kio en boucle, objectif 10 000 tours | **99 tours** (1 % de l’objectif), puis refus | La mémoire rendue n’est jamais réutilisée : 99 × 1 Kio, c’est la taille de la réserve |
-| exp2 · mémoire comptée comme « utilisée » à la fin | **101 632 o** pour **256 o** réellement utilisés | Le noyau ne sait pas non plus mesurer ce qu’il utilise vraiment |
-| **exp1** · 10 000 demandes variées, jamais plus de 16 Kio utilisés à la fois | aucune erreur, mais **13 épuisements** de la réserve | Le test ne survit qu’en rendant tout artificiellement 13 fois ; un vrai noyau ne le peut pas |
-| exp3 · remplir de blocs de 1 Kio, tout rendre, 3 tours | 100 / 100 / 100 blocs | La seule qualité de cette approche : elle ne perd aucun octet pour s’organiser |
+| **exp2** · keep 4 small blocks, then take and return 1 KiB in a loop, target 10,000 rounds | **99 rounds** (1% of the target), then refusal | Returned memory is never reused: 99 × 1 KiB is the size of the reserve |
+| exp2 · memory counted as "used" at the end | **101,632 B** for **256 B** actually in use | The kernel cannot measure what it really uses either |
+| **exp1** · 10,000 varied requests, never more than 16 KiB in use at once | no errors, but **13 exhaustions** of the reserve | The test only survives by artificially giving everything back 13 times; a real kernel cannot do that |
+| exp3 · fill with 1 KiB blocks, give everything back, 3 rounds | 100 / 100 / 100 blocks | The only strength of this approach: it loses no byte to organize itself |
 
-**Pourquoi ce n’est pas suffisant** : avec une réserve de 100 Kio, un noyau qui prend 1 Kio par seconde s’arrête en moins de deux minutes, même s’il n’utilise jamais plus de 2 Kio à la fois. Toute demande faite après l’épuisement **arrête le noyau**.
+**Why this is not enough**: with a 100 KiB reserve, a kernel that takes 1 KiB per second stops in under two minutes, even if it never uses more than 2 KiB at a time. Any request made after exhaustion **stops the kernel**.
 
-## 4. Critères de réussite chiffrés
+## 4. Quantified success criteria
 
-Fixés le 12 novembre 2026, **avant** toute mesure des solutions candidates. Ils s’appliquent à la solution intégrée au noyau : C1 à C5 sont mesurés dans le noyau sous QEMU, C6 et C7 sur le banc hôte. Ces critères décrivent le problème, pas une solution : n’importe quel allocateur peut être jugé avec eux.
+Set on 12 November 2026, **before** any measurement of the candidate solutions. They apply to the solution integrated into the kernel: C1 to C5 are measured in the kernel under QEMU, C6 and C7 on the host benchmark. These criteria describe the problem, not a solution: any allocator can be judged with them.
 
-| # | Critère | Seuil de réussite | Avant (bump) | Source de la mesure |
+| # | Criterion | Success threshold | Before (bump) | Measurement source |
 |---|---|---|---|---|
-| **C1** | La mémoire libérée est réutilisable | **exp2 ≥ 10 000 itérations** | 99 | expérience 2, sous QEMU |
-| **C2** | Plus de remise à zéro artificielle | **exp1 : 0 épuisement** ; scénario `long_run` (100 000 opérations sans libération globale) : **0 refus** | 13 ; à mesurer | expérience 1, sous QEMU ; banc hôte |
-| **C3** | Correction | **0 erreur** (chevauchement, alignement, contenu) sur toutes les expériences, exp1 rejouée sur **6 graines** | 0 sur 1 graine | QEMU + banc hôte |
-| **C4** | Capacité utile conservée | exp3 **≥ 95 blocs de 1 Kio** par tour (perte de métadonnées ≤ 5 %) ; après un changement de profil (64 o → 1 Kio), **≥ 95 blocs de 1 Kio** | 100 ; à mesurer | expérience 3 + banc hôte |
-| **C5** | Retour à vide | `used_after = 0` après libération complète (exp1, exp3) | 0 | QEMU |
-| **C6** | Coût par opération borné | sur l'hôte (release), **p99 ≤ 1 000 ns** par allocation ou libération, sur la charge exp1 et sur `long_run` | à mesurer | banc hôte |
-| **C7** | Mémoire observable | les statistiques exposent la **mémoire réellement vivante** et la **fragmentation** | non (limites 4 et 5 du compte rendu) | statistiques du tas exposées par le noyau |
+| **C1** | Freed memory is reusable | **exp2 ≥ 10,000 iterations** | 99 | experiment 2, under QEMU |
+| **C2** | No more artificial reset | **exp1: 0 exhaustions**; `long_run` scenario (100,000 operations with no global free): **0 refusals** | 13; to be measured | experiment 1, under QEMU; host benchmark |
+| **C3** | Correctness | **0 errors** (overlap, alignment, content) across all experiments, exp1 replayed with **6 seeds** | 0 with 1 seed | QEMU + host benchmark |
+| **C4** | Usable capacity kept | exp3 **≥ 95 blocks of 1 KiB** per round (metadata loss ≤ 5%); after a profile change (64 B → 1 KiB), **≥ 95 blocks of 1 KiB** | 100; to be measured | experiment 3 + host benchmark |
+| **C5** | Back to empty | `used_after = 0` after a complete free (exp1, exp3) | 0 | QEMU |
+| **C6** | Bounded cost per operation | on the host (release), **p99 ≤ 1,000 ns** per allocation or free, on the exp1 workload and on `long_run` | to be measured | host benchmark |
+| **C7** | Observable memory | the statistics expose the **memory actually live** and the **fragmentation** | no (limits 4 and 5 of the report) | heap statistics exposed by the kernel |
 
-**En clair :**
+**In plain words:**
 
-- **C1** : la mémoire rendue sert de nouveau, le test de la boucle va jusqu’au bout.
-- **C2** : le noyau n’a plus besoin de tout rendre d’un coup pour survivre.
-- **C3** : aucune donnée abîmée, sur plusieurs séries de demandes différentes.
-- **C4** : la solution ne gaspille pas plus de 5 % de la réserve pour s’organiser, même quand la taille des demandes change.
-- **C5** : quand tout est rendu, la réserve redevient entièrement libre.
-- **C6** : chaque demande reste rapide, y compris les plus lentes (moins d’une microseconde pour 99 % d’entre elles).
-- **C7** : le noyau sait dire combien de mémoire il utilise réellement et à quel point elle est émiettée.
+- **C1**: returned memory is used again, the loop test runs to the end.
+- **C2**: the kernel no longer needs to give everything back at once to survive.
+- **C3**: no damaged data, over several different series of requests.
+- **C4**: the solution wastes no more than 5% of the reserve to organize itself, even when the size of requests changes.
+- **C5**: when everything has been given back, the reserve becomes entirely free again.
+- **C6**: every request stays fast, including the slowest (under one microsecond for 99% of them).
+- **C7**: the kernel can tell how much memory it really uses and how fragmented it is.
 
-**Le problème est considéré comme résolu si C1 à C5 sont atteints sous QEMU et C6, C7 sur le banc.** Un critère manqué sera publié avec l’écart, pas reformulé.
+**The problem is considered solved if C1 to C5 are met under QEMU and C6, C7 on the benchmark.** A missed criterion will be published with the gap, not reworded.
 
-## 5. Hors périmètre (assumé)
+## 5. Out of scope (deliberately)
 
-- **Agrandir la réserve** pendant que le système tourne (limite 6 du compte rendu) : le seuil reste 100 Kio.
-- **La mémoire des tables de pages** jamais rendue (limite 7) : c’est un problème de la couche qui gère les pages, pas du tas.
-- **La vraie concurrence entre plusieurs tâches** : impossible à tester tant que l’ordonnanceur ne sait pas passer d’une tâche à une autre (expérience 5).
+- **Growing the reserve** while the system runs (limit 6 of the report): the threshold stays at 100 KiB.
+- **Page table memory** that is never given back (limit 7): that is a problem of the layer that manages pages, not of the heap.
+- **Real concurrency between several tasks**: impossible to test as long as the scheduler cannot switch from one task to another (experiment 5).
 
 ## Sources
 
-- [Compte rendu des expériences 1 et 2](experiences/compte_rendu_experiences_1_2.md) et [des expériences 3, 4 et 5](experiences/compte_rendu_experiences_3_4_5.md) (Rayan Benhabiles, 17 et 19 octobre 2026)
-- [Sorties brutes](experiences/logs/) et [environnement de test](../../../../POC/ferrum_Poc_adaptative_sheduller/test_environment.md)
-- Reproduction du 12 novembre 2026 : [`results/qemu/bump_run1_2026-11-12.log`](results/qemu/bump_run1_2026-11-12.log) (exécutions 1 à 3) et [`results/qemu/bump_ancienne-baseline_2026-11-12.log`](results/qemu/bump_ancienne-baseline_2026-11-12.log)
+- [Report of experiments 1 and 2](experiments/experiments_1_2_report.md) and [of experiments 3, 4 and 5](experiments/experiments_3_4_5_report.md) (Rayan Benhabiles, 17 and 19 October 2026)
+- [Raw output](experiments/logs/) and [test environment](../../../../POC/ferrum_Poc_adaptative_sheduller/test_environment.md)
+- Reproduction of 12 November 2026: [`results/qemu/bump_run1_2026-11-12.log`](results/qemu/bump_run1_2026-11-12.log) (runs 1 to 3) and [`results/qemu/bump_old-baseline_2026-11-12.log`](results/qemu/bump_old-baseline_2026-11-12.log)

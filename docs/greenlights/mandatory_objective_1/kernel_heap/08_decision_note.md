@@ -1,92 +1,92 @@
-# 08 · Note de décision technique : allocateur du tas noyau
+# 08 · Technical decision note: kernel heap allocator
 
-> **Objectif obligatoire 1**, livrable « Technical decision note ».
+> **Mandatory objective 1**, deliverable "Technical decision note".
 >
 > | | |
 > |---|---|
-> | Date | 12 novembre 2026 |
-> | Rédaction | Elias Lebrun |
-> | Statut | **proposée**, à valider en réunion d'équipe et en revue de PR (relecteurs proposés : Rayan pour la mémoire, Mathias pour le noyau) |
-> | Mesures | [`06_prototype_decision.md`](06_prototype_decision.md) |
+> | Date | 12 November 2026 |
+> | Author | Elias Lebrun |
+> | Status | **proposed**, to be validated in a team meeting and in PR review (proposed reviewers: Rayan for memory, Mathias for the kernel) |
+> | Measurements | [`06_decision_prototype.md`](06_decision_prototype.md) |
 >
-> Mots techniques : le [lexique de la note](#lexique-de-la-note) ci-dessous, et le [lexique complet](lexique.md).
+> Technical terms: the [note glossary](#note-glossary) below, and the [full glossary](glossary.md).
 
-## En bref
+## In short
 
-FerrumOS gardera la solution A, une liste des zones de mémoire libres qui recolle les zones voisines quand on rend de la mémoire. Elle et sa concurrente B′ atteignent tous les objectifs chiffrés. A est retenue pour trois raisons : son cas le plus lent reste très court, elle repère une erreur de programmation courante au lieu de la laisser abîmer la mémoire, et son code est plus petit. Le prix accepté : chaque demande coûte un peu plus de temps qu’avant, et le code est à maintenir par l’équipe.
+FerrumOS will keep solution A, a list of free memory areas that glues neighboring areas back together when memory is given back. It and its competitor B′ meet all the quantified goals. A is chosen for three reasons: its slowest case stays very short, it catches a common programming error instead of letting it damage memory, and its code is smaller. The accepted price: each request costs a little more time than before, and the code has to be maintained by the team.
 
-## Lexique de la note
+## Note glossary
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| Tas | La réserve de mémoire du noyau, 100 Kio, où il prend de la place puis la rend. |
-| Allocateur | Le code qui distribue cette mémoire et récupère ce qui est rendu. |
-| Bump | L’allocateur d’origine : il n’avance que dans un sens et ne réutilise la mémoire que lorsque tout est rendu. |
-| Liste chaînée triée par adresse, fusion (A) | La liste des zones libres, dans l’ordre de la mémoire. Quand une zone rendue touche une zone libre, les deux sont recollées. |
-| Blocs de taille fixe, récupération (B, B′) | Des compartiments de tailles standard. B′ ajoute une récupération : quand la mémoire manque, les compartiments vides sont rendus et recollés. |
-| TLSF, buddy, slab | Trois autres familles d’allocateurs étudiées dans l’état de l’art ([note 05](05_etat_de_l_art.md)). |
-| Crate | Une bibliothèque Rust, ici une bibliothèque publique qu’on aurait pu utiliser à la place de notre code. |
-| En-tête par bloc | Quelques octets placés devant chaque morceau de mémoire pour l’organiser. Ils prennent de la place. |
-| Granularité de 16 o | La plus petite quantité distribuée : une demande de 8 octets en reçoit 16. |
-| p99 | La durée sous laquelle se trouvent 99 % des demandes : elle décrit les demandes lentes, pas la moyenne. |
-| Pire cas | La demande la plus lente observée. Pour un noyau, elle compte plus que la moyenne. |
-| ns, µs | Milliardième et millionième de seconde. 243 µs, c’est environ 5 000 fois plus que 50 ns. |
-| O(n), O(n²) | Le coût grandit comme le nombre d’éléments (n), ou comme son carré (n²) : deux fois plus d’éléments, quatre fois plus de temps. |
-| Verrou tenu | Pendant une demande, le tas est verrouillé : tout autre traitement qui voudrait de la mémoire attend. Un pire cas long bloque donc tout le noyau. |
-| Interruption | Un signal du matériel qui interrompt le noyau pour un court traitement. S’il attend le verrou, le système se fige. |
-| Double libération | Rendre deux fois le même morceau de mémoire, une erreur de programmation. A la refuse ; B′ ne la voit pas. |
-| Fragmentation, ‰ | La mémoire libre est éparpillée en petits morceaux. Mesurée en pour mille : 0 ‰ signifie un seul morceau libre. |
-| `unsafe` | Code que le compilateur Rust ne peut pas vérifier seul ; chaque bloc est justifié par un commentaire. |
-| Feature Cargo | Une option de compilation, qui permet de choisir l’allocateur du noyau. |
-| Changement de contexte, contention | Passer réellement d’une tâche à une autre ; la contention, c’est quand plusieurs tâches attendent le même verrou. |
-| C1 à C7, exp1 à exp6, `long_run` | Les critères de la [note 01](01_caracterisation_probleme.md) et les épreuves du [prototype de décision](06_prototype_decision.md). |
+| Heap | The kernel's memory reserve, 100 KiB, where it takes space and then gives it back. |
+| Allocator | The code that hands out this memory and takes back what is returned. |
+| Bump | The original allocator: it only moves in one direction and only reuses memory once everything has been given back. |
+| Linked list sorted by address, coalescing (A) | The list of free areas, in memory order. When a returned area touches a free area, the two are glued back together. |
+| Fixed-size blocks, reclaim (B, B′) | Compartments of standard sizes. B′ adds a reclaim: when memory runs out, the empty compartments are given back and glued together. |
+| TLSF, buddy, slab | Three other allocator families studied in the state of the art ([note 05](05_state_of_the_art.md)). |
+| Crate | A Rust library, here a public library we could have used instead of our own code. |
+| Header per block | A few bytes placed in front of each piece of memory to organize it. They take up space. |
+| 16 B granularity | The smallest amount handed out: a request for 8 bytes receives 16. |
+| p99 | The duration below which 99% of requests fall: it describes the slow requests, not the average. |
+| Worst case | The slowest request observed. For a kernel, it matters more than the average. |
+| ns, µs | Billionth and millionth of a second. 243 µs is about 5,000 times more than 50 ns. |
+| O(n), O(n²) | The cost grows like the number of elements (n), or like its square (n²): twice as many elements, four times as much time. |
+| Lock held | During a request, the heap is locked: any other piece of work that wants memory waits. A long worst case therefore blocks the whole kernel. |
+| Interrupt | A hardware signal that interrupts the kernel for a short piece of work. If it waits for the lock, the system freezes. |
+| Double free | Giving the same piece of memory back twice, a programming error. A refuses it; B′ does not see it. |
+| Fragmentation, ‰ | Free memory is scattered in small pieces. Measured per mille: 0 ‰ means a single free piece. |
+| `unsafe` | Code the Rust compiler cannot check by itself; each block is justified by a comment. |
+| Cargo feature | A build option, which lets you choose the kernel's allocator. |
+| Context switch, contention | Actually moving from one task to another; contention is when several tasks wait for the same lock. |
+| C1 to C7, exp1 to exp6, `long_run` | The criteria of [note 01](01_problem_characterization.md) and the tests of the [decision prototype](06_decision_prototype.md). |
 
-## Décision
+## Decision
 
-**Le tas du noyau utilise l'allocateur à liste chaînée triée par adresse, avec fusion des voisins (candidat A)**, implémenté dans `libs/ferrum_alloc` et sélectionné par défaut dans le noyau (feature Cargo `heap-linked-list`).
+**The kernel heap uses the linked-list allocator sorted by address, with coalescing of neighbors (candidate A)**, implemented in `libs/ferrum_alloc` and selected by default in the kernel (Cargo feature `heap-linked-list`).
 
-## Sur quelles mesures elle repose
+## Which measurements it rests on
 
-| Critère | Seuil | A, mesuré | B', mesuré |
+| Criterion | Threshold | A, measured | B', measured |
 |---|---|---|---|
-| C1 réutilisation (exp2) | ≥ 10 000 | **10 000** | 10 000 |
-| C2 épuisements exp1 / refus `long_run` | 0 / 0 | **0 / 0** | 0 / 0 |
-| C3 erreurs (6 graines, toutes expériences) | 0 | **0** | 0 |
-| C4 capacité exp3 / après changement de profil | ≥ 95 / ≥ 95 | **100 / 100** | 100 / 100 |
-| C5 `used` après libération complète | 0 | **0** | 0 |
-| C6 p99 par opération (hôte) | ≤ 1 000 ns | **51–54 ns** | 28–30 ns |
-| Pire cas mesuré : 1re allocation après changement de profil | (non fixé à l'avance) | **22–77 ns** ; 150 k cycles QEMU | **243–343 µs** ; 4,6 M cycles QEMU |
-| Double libération | (non fixé à l'avance) | détectée et refusée | non détectée |
-| Fragmentation max `long_run` | (C7 : exposée) | 193 ‰ | 420 ‰ |
+| C1 reuse (exp2) | ≥ 10,000 | **10,000** | 10,000 |
+| C2 exp1 exhaustions / `long_run` refusals | 0 / 0 | **0 / 0** | 0 / 0 |
+| C3 errors (6 seeds, all experiments) | 0 | **0** | 0 |
+| C4 exp3 capacity / after profile change | ≥ 95 / ≥ 95 | **100 / 100** | 100 / 100 |
+| C5 `used` after complete free | 0 | **0** | 0 |
+| C6 p99 per operation (host) | ≤ 1,000 ns | **51–54 ns** | 28–30 ns |
+| Measured worst case: 1st allocation after profile change | (not set in advance) | **22–77 ns**; 150 k QEMU cycles | **243–343 µs**; 4.6 M QEMU cycles |
+| Double free | (not set in advance) | detected and refused | not detected |
+| Max fragmentation `long_run` | (C7: exposed) | 193 ‰ | 420 ‰ |
 
-Les deux candidats atteignent tous les seuils fixés à l'avance. La décision se joue donc sur ce que les seuils ne départageaient pas, **mesuré lui aussi** :
+Both candidates meet all the thresholds set in advance. The decision therefore comes down to what the thresholds did not settle, **also measured**:
 
-1. Le gain de B' sur le p99 (environ 23 ns) ne change rien au regard du critère : A est déjà 20 fois sous le seuil.
-2. Le pire cas de B' est de **quatre ordres de grandeur** au-dessus de son cas courant, et se produit **verrou tenu**. Dans un noyau où une interruption peut attendre ce verrou, c'est le défaut le plus grave des deux.
-3. A refuse une double libération au lieu de corrompre le tas silencieusement.
-4. A, c'est environ 210 lignes de code hors tests ; B', c'est A plus environ 150 lignes et un second état à garder cohérent.
+1. B''s p99 gain (about 23 ns) changes nothing with respect to the criterion: A is already 20 times below the threshold.
+2. B''s worst case is **four orders of magnitude** above its usual case, and happens **with the lock held**. In a kernel where an interrupt can wait for that lock, this is the more serious flaw of the two.
+3. A refuses a double free instead of silently corrupting the heap.
+4. A is about 210 lines of code excluding tests; B' is A plus about 150 lines and a second state to keep consistent.
 
-## Approches écartées, et pourquoi
+## Rejected approaches, and why
 
-| Approche | Raison de l'écart |
+| Approach | Reason for rejection |
 |---|---|
-| **Bump** (existant) | Échoue C1 (99/10 000) et C2 (13 épuisements, 2 058 refus sur `long_run`). Conservé derrière `heap-bump` pour rejouer le « avant ». |
-| **B · blocs fixes, version du blog** | Échoue C4 : 0 bloc de 1 Kio après un changement de profil, au lieu de 100. |
-| **B' · blocs fixes + récupération** | Passe tous les critères, mais pire cas de 243–343 µs (O(n²)) verrou tenu, pas de détection de double libération, environ 70 % de code en plus. Pourrait revenir si un futur profil de charge rend le p99 critique *et* si la récupération est rendue linéaire (tri fusion de la liste avant fusion). |
-| **TLSF** (exploration, `07_prototype_exploration.md`) | Aucun gain mesurable sur A au p99 (48–49 ns contre 51–54 ns), et un en-tête par bloc qui coûte 4 % de capacité sur des blocs de 1 Kio et 33 % sur des blocs de 64 o. |
-| **Buddy, slab** (état de l'art seulement) | Non prototypés. Buddy : arrondi aux puissances de deux (une demande de 520 o en consomme 1 024). Slab : suppose des caches d'objets typés que le noyau n'a pas encore. Voir `05_etat_de_l_art.md`. |
-| **Utiliser une crate** (`linked_list_allocator`, `talc`) | Ajoute une dépendance à un noyau qui épingle déjà ses versions (`test_environment.md`). Notre implémentation est petite, testée, et porte les statistiques dont nous avons besoin (C7). À réévaluer si elle devient un poids : `talc` est la piste suivie en veille. |
+| **Bump** (existing) | Fails C1 (99/10,000) and C2 (13 exhaustions, 2,058 refusals on `long_run`). Kept behind `heap-bump` to replay the "before". |
+| **B · fixed blocks, blog version** | Fails C4: 0 blocks of 1 KiB after a profile change, instead of 100. |
+| **B' · fixed blocks + reclaim** | Passes all the criteria, but has a worst case of 243–343 µs (O(n²)) with the lock held, no double-free detection, and about 70% more code. Could come back if a future workload profile makes the p99 critical *and* the reclaim is made linear (merge-sort the list before coalescing). |
+| **TLSF** (exploration, `07_exploration_prototype.md`) | No measurable p99 gain over A (48–49 ns versus 51–54 ns), and a per-block header that costs 4% of capacity on 1 KiB blocks and 33% on 64 B blocks. |
+| **Buddy, slab** (state of the art only) | Not prototyped. Buddy: rounding to powers of two (a 520 B request consumes 1,024). Slab: assumes typed object caches the kernel does not have yet. See `05_state_of_the_art.md`. |
+| **Use a crate** (`linked_list_allocator`, `talc`) | Adds a dependency to a kernel that already pins its versions (`test_environment.md`). Our implementation is small, tested, and carries the statistics we need (C7). To be reassessed if it becomes a burden: `talc` is the lead tracked in the watch. |
 
-## Conséquences acceptées
+## Accepted consequences
 
-| Coût | Ce qu'il représente | Ce qu'on fait |
+| Cost | What it means | What we do |
 |---|---|---|
-| **Complexité O(nombre de trous)** à chaque allocation et libération | Sous une forte fragmentation, le coût croît avec le nombre de trous ; sur `long_run`, il reste à 51–54 ns au p99 | Le banc `long_run` est dans la CI : une dérive sera visible |
-| **Granularité de 16 o** | Une demande de 8 o en consomme 16 | Accepté : pas de demande inférieure à 16 o dans le noyau aujourd'hui |
-| **Code maison à maintenir** (≈ 210 lignes hors tests, 10 éléments `unsafe` : 6 blocs, 3 fonctions, 1 `impl Send`, chacun justifié par un commentaire `SAFETY` que Clippy exige) | Pas de communauté pour corriger nos bogues | 9 tests unitaires, 7 images QEMU, revue des blocs `unsafe` demandée à Benjamin (pôle 1, tâche 1.7) |
-| **Fragmentation externe possible** (193 ‰ au pire mesuré) | Une demande peut échouer alors que la somme des trous suffirait | La métrique est désormais exposée (`largest_free_block`, `fragmentation_permille`) |
-| **Verrou sans masquage des interruptions** (inchangé) | Un gestionnaire d'interruption qui allouerait pendant une allocation bloquerait le noyau | Limite documentée dans `09_integration.md` ; aucun gestionnaire n'alloue aujourd'hui |
+| **O(number of holes) complexity** on every allocation and free | Under heavy fragmentation, the cost grows with the number of holes; on `long_run`, it stays at 51–54 ns at the p99 | The `long_run` benchmark is in CI: any drift will be visible |
+| **16 B granularity** | An 8 B request consumes 16 | Accepted: no request below 16 B in the kernel today |
+| **In-house code to maintain** (≈ 210 lines excluding tests, 10 `unsafe` items: 6 blocks, 3 functions, 1 `impl Send`, each justified by a `SAFETY` comment that Clippy requires) | No community to fix our bugs | 9 unit tests, 7 QEMU images, review of the `unsafe` blocks requested from Benjamin (area 1, task 1.7) |
+| **Possible external fragmentation** (193 ‰ at the worst measured) | A request can fail even though the sum of the holes would be enough | The metric is now exposed (`largest_free_block`, `fragmentation_permille`) |
+| **Lock without interrupt masking** (unchanged) | An interrupt handler that allocated during an allocation would block the kernel | Limit documented in `09_integration.md`; no handler allocates today |
 
-## Révision
+## Review
 
-Cette décision est à revoir si l'une de ces mesures change : le p99 de `long_run` dépasse 500 ns, un nouveau scénario fait monter la fragmentation au-dessus de 500 ‰, ou le noyau gagne un vrai changement de contexte (expérience 5 multi-tâches) qui révèle de la contention.
+This decision must be revisited if one of these measurements changes: the `long_run` p99 exceeds 500 ns, a new scenario pushes fragmentation above 500 ‰, or the kernel gains a real context switch (multi-task experiment 5) that reveals contention.

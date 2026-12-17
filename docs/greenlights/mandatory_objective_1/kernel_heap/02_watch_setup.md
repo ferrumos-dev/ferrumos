@@ -1,68 +1,68 @@
-# 02 · Dispositif de veille
+# 02 · Research watch setup
 
-> **Objectif obligatoire 1**, livrable « Description of your research setup: sources, tools, automations, rhythm, split ».
-> Version du **12 novembre 2026** (Elias Lebrun). Le guide l'attendait décrit avant fin octobre : **retard à signaler au mentor**.
-> Statut : outillage en place et testé ; **rythme et répartition à valider en réunion d'équipe**.
+> **Mandatory objective 1**, deliverable "Description of your research setup: sources, tools, automations, rhythm, split".
+> Version of **12 November 2026** (Elias Lebrun). The guide expected it described before the end of October: **delay to report to the mentor**.
+> Status: tooling in place and tested; **rhythm and split to be validated in a team meeting**.
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
-## 1. Sources suivies
+## 1. Tracked sources
 
-Liste outillée : [`scripts/veille/sources.json`](../../../../scripts/veille/sources.json) (vérifiée automatiquement chaque semaine). Chaque source a une raison d'être et un responsable.
+Tooled list: [`scripts/veille/sources.json`](../../../../scripts/veille/sources.json) (checked automatically every week). Each source has a reason to be there and an owner.
 
-| Source | Type | Ce qu'elle apporte | Pourquoi on la garde | Resp. |
+| Source | Type | What it brings | Why we keep it | Owner |
 |---|---|---|---|---|
-| `linked_list_allocator` | crate (crates.io) | allocateur de référence de notre choix A | comparer, récupérer des correctifs | Rayan |
-| `talc` | crate | allocateur du noyau Hermit | alternative mature à notre code maison | Rayan |
-| `rlsf` | crate | TLSF en Rust | prototype d'exploration | Rayan |
-| `buddy_system_allocator` | crate | buddy (rCore) | piste pour les cadres physiques | Rayan |
-| `rust-osdev/x86_64` | releases GitHub | dépendance du noyau | la 0.14 casse avec les nightlies récentes | Benjamin |
-| `rust-osdev/bootloader` | releases GitHub | chargeur des PoC | migration 0.9 → 0.11 à prévoir | Benjamin |
-| `rust-osdev/bootimage` | releases GitHub | outil de build/test | épinglé en 0.10.3, la 0.10.5 casse | Elias |
-| `asterinas/asterinas` | releases GitHub | OS Rust, tas slab par CPU | référence de la note d'architecture | Mathias |
-| `theseus-os/Theseus` | commits GitHub | OS Rust à composants | référence de la note d'architecture | Mathias |
-| Blog phil-opp | RSS | base des PoC, design de B | nouvelle édition = impact direct | Benjamin |
-| Redox OS | RSS | micronoyau Rust | comparaison d'architecture | Mathias |
-| QEMU | RSS | émulateur de toutes nos mesures | une version change nos cycles | Elias |
-| This Week in Rust | RSS | nightlies, crates `no_std` | toolchain épinglée à surveiller | Elias |
-| Blog officiel Rust | RSS | stabilisations, cibles | idem | Elias |
-| LWN | RSS | noyau Linux (SLUB, Rust for Linux) | état de l'art allocateurs | Mathias |
+| `linked_list_allocator` | crate (crates.io) | reference allocator for our choice A | compare, pick up fixes | Rayan |
+| `talc` | crate | allocator of the Hermit kernel | mature alternative to our in-house code | Rayan |
+| `rlsf` | crate | TLSF in Rust | exploration prototype | Rayan |
+| `buddy_system_allocator` | crate | buddy (rCore) | lead for physical frames | Rayan |
+| `rust-osdev/x86_64` | GitHub releases | kernel dependency | 0.14 breaks with recent nightlies | Benjamin |
+| `rust-osdev/bootloader` | GitHub releases | PoC loader | 0.9 → 0.11 migration to plan | Benjamin |
+| `rust-osdev/bootimage` | GitHub releases | build/test tool | pinned at 0.10.3, 0.10.5 breaks | Elias |
+| `asterinas/asterinas` | GitHub releases | Rust OS, per-CPU slab heap | reference of the architecture note | Mathias |
+| `theseus-os/Theseus` | GitHub commits | component-based Rust OS | reference of the architecture note | Mathias |
+| phil-opp blog | RSS | basis of the PoCs, design of B | a new edition = direct impact | Benjamin |
+| Redox OS | RSS | Rust microkernel | architecture comparison | Mathias |
+| QEMU | RSS | emulator for all our measurements | a new version changes our cycle counts | Elias |
+| This Week in Rust | RSS | nightlies, `no_std` crates | pinned toolchain to watch | Elias |
+| Official Rust blog | RSS | stabilizations, targets | same | Elias |
+| LWN | RSS | Linux kernel (SLUB, Rust for Linux) | allocator state of the art | Mathias |
 
-Sources **suivies à la main** (pas de flux exploitable) :
+Sources **tracked by hand** (no usable feed):
 
-| Source | Pourquoi | Resp. |
+| Source | Why | Owner |
 |---|---|---|
-| Forum et wiki OSDev (`forum.osdev.org`, `wiki.osdev.org`) | questions bas niveau, communauté où contribuer ; le flux du forum refuse les clients automatiques (HTTP 403 au 12/11) | Benjamin |
-| Discord / Zulip rust-osdev | discussions sur `x86_64`, `bootloader` | Benjamin |
-| Publications (ECRTS, USENIX ATC, OSDI) | allocateurs, ordonnanceurs | Mathias |
+| OSDev forum and wiki (`forum.osdev.org`, `wiki.osdev.org`) | low-level questions, a community to contribute to; the forum feed refuses automated clients (HTTP 403 as of 12/11) | Benjamin |
+| rust-osdev Discord / Zulip | discussions about `x86_64`, `bootloader` | Benjamin |
+| Publications (ECRTS, USENIX ATC, OSDI) | allocators, schedulers | Mathias |
 
-## 2. Outils et automatisations
+## 2. Tools and automation
 
-| Outil | Ce qu'il fait | Démonstration |
+| Tool | What it does | Demonstration |
 |---|---|---|
-| [`scripts/veille/check_sources.py`](../../../../scripts/veille/check_sources.py) | interroge crates.io, l'API GitHub et les flux RSS/Atom, compare à l'état précédent, écrit un **digest Markdown groupé par responsable** ; bibliothèque standard Python seulement | `python3 scripts/veille/check_sources.py --state veille-state.json --digest digest.md` ; testé le 12/11/2026 : 15 sources jointes, détection des nouveautés vérifiée en vieillissant l'état de 3 sources (`bootloader v0.11.17`, *This Week in Rust 676*, `talc 5.0.2` remontés) |
-| [`.github/workflows/veille.yml`](../../../../.github/workflows/veille.yml) | **chaque lundi 6 h UTC** : lance le script, publie le digest dans le résumé du run, **ouvre une issue « Veille du … »** s'il y a du nouveau, garde l'état en cache | onglet Actions → *Veille* → *Run workflow* (après merge) |
-| Salon Discord automatique | si le secret `DISCORD_WEBHOOK_VEILLE` est défini, le digest est aussi posté sur un salon `#veille` de l'équipe | à configurer : Paramètres du salon → Intégrations → Webhook, puis secret du dépôt |
-| Journal partagé | [`03_journal_veille.md`](03_journal_veille.md) dans le dépôt : versionné, relu en PR | historique Git |
+| [`scripts/veille/check_sources.py`](../../../../scripts/veille/check_sources.py) | queries crates.io, the GitHub API and the RSS/Atom feeds, compares with the previous state, writes a **Markdown digest grouped by owner**; Python standard library only | `python3 scripts/veille/check_sources.py --state veille-state.json --digest digest.md`; tested on 12/11/2026: 15 sources reached, detection of new items checked by aging the state of 3 sources (`bootloader v0.11.17`, *This Week in Rust 676*, `talc 5.0.2` reported) |
+| [`.github/workflows/veille.yml`](../../../../.github/workflows/veille.yml) | **every Monday at 6:00 UTC**: runs the script, publishes the digest in the run summary, **opens a "Veille du …" issue** if there is something new, keeps the state in a cache | Actions tab → *Veille* → *Run workflow* (after merge) |
+| Automatic Discord channel | if the `DISCORD_WEBHOOK_VEILLE` secret is set, the digest is also posted to a team `#veille` channel | to configure: Channel settings → Integrations → Webhook, then a repository secret |
+| Shared log | [`03_watch_log.md`](03_watch_log.md) in the repository: versioned, reviewed in PRs | Git history |
 
-## 3. Rythme (proposition)
+## 3. Rhythm (proposal)
 
-| Quoi | Quand | Durée | Qui |
+| What | When | Duration | Who |
 |---|---|---|---|
-| Digest automatique | chaque lundi | — | CI |
-| Lecture du digest, tri de sa partie, entrées au journal | dans la semaine | **1 h / semaine / membre** | chacun pour son domaine |
-| Point veille en réunion d'équipe | chaque réunion hebdomadaire | 10 min | tour de table |
-| Présentation interne enregistrée | **une par mois** de novembre à mai (7 au total, 6 exigées) | 15 min + 10 min de questions | rotation, voir `04_presentations_internes.md` |
+| Automatic digest | every Monday | — | CI |
+| Read the digest, sort your part, add log entries | during the week | **1 h / week / member** | each for their own area |
+| Watch round in the team meeting | every weekly meeting | 10 min | round table |
+| Recorded internal presentation | **one per month** from November to May (7 in total, 6 required) | 15 min + 10 min of questions | rotation, see `04_internal_presentations.md` |
 
-Objectif chiffré : **≥ 20 entrées** au journal d'ici mai, au moins **2 par mois** pour toute l'équipe, chaque entrée avec une conclusion.
+Quantified goal: **≥ 20 entries** in the log by May, at least **2 per month** for the whole team, each entry with a conclusion.
 
-## 4. Répartition
+## 4. Split
 
-| Membre | Domaine de veille | Lien avec son pôle |
+| Member | Watch area | Link with their team area |
 |---|---|---|
-| **Rayan Benhabiles** | allocateurs, mémoire, mesures de performance | auteur des expériences mémoire |
-| **Benjamin Ale** | chargeur, `x86_64`, pilotes, OSDev | pôle 1 (boot, drivers) |
-| **Mathias Desgranges** | architecture des OS Rust, publications | auteur de la note d'architecture |
-| **Elias Lebrun** | toolchain Rust, QEMU, CI, outillage de veille | rôle CI/CD |
+| **Rayan Benhabiles** | allocators, memory, performance measurement | author of the memory experiments |
+| **Benjamin Ale** | loader, `x86_64`, drivers, OSDev | area 1 (boot, drivers) |
+| **Mathias Desgranges** | Rust OS architecture, publications | author of the architecture note |
+| **Elias Lebrun** | Rust toolchain, QEMU, CI, watch tooling | CI/CD role |
 
-Cette répartition reprend les rôles techniques de `docs/ORGANIZATION.md`. **Elle doit être confirmée par chacun** : une veille assignée sans accord ne sera pas tenue.
+This split follows the technical roles in `docs/ORGANIZATION.md`. **Each member must confirm it**: a watch assigned without agreement will not be kept up.

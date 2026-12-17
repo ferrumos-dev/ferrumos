@@ -1,71 +1,71 @@
-# Ordonnanceur à priorités
+# Priority scheduler
 
-## Politique de sélection
+## Selection policy
 
-Une politique à priorités sélectionne la tâche prête de niveau le plus élevé. Le contrat définit aussi le traitement des priorités égales, le réveil, la cession volontaire et la saturation. Les politiques Unix ci-dessous fournissent des références pour comparer ces choix.
+A priority policy selects the ready task with the highest level. The contract also defines how equal priorities, wake-ups, voluntary yields and saturation are handled. The Unix policies below provide references for comparing these choices.
 
-- **Comparaison Round Robin.** Rejouer la même séquence avec le sélecteur de l’archive `foundation/kernel-core/src/scheduler.rs`. Les journaux `resultats/qemu_*.stdout.log` établissent le périmètre de référence du banc autonome.
-- **Comparaison adaptative.** Le simulateur `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs` utilise trois files avec des quanta de 2, 4 et 8 ticks. `Task::simulate_tick` mesure une progression simulée. Pour comparer une exécution CPU, utiliser les traces de changement de contexte de l’image intégrée.
+- **Round Robin comparison.** Replay the same sequence with the selector from the `foundation/kernel-core/src/scheduler.rs` archive. The `resultats/qemu_*.stdout.log` logs establish the reference scope of the standalone benchmark.
+- **Adaptive comparison.** The `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs` simulator uses three queues with quanta of 2, 4 and 8 ticks. `Task::simulate_tick` measures a simulated progression. To compare a CPU execution, use the context-switch traces of the integrated image.
 
-## Trois approches de référence
+## Three reference approaches
 
-| Approche | Règle de sélection | Conséquence pour FerrumOS |
+| Approach | Selection rule | Consequence for FerrumOS |
 | --- | --- | --- |
-| Priorités fixes et FIFO, inspirées de `SCHED_FIFO` | Sélectionner la tête de la file non vide de plus haute priorité. À priorité égale, une tâche réveillée entre en fin de file et une cession volontaire remet la tâche en fin de file. | Un ordre explicite sans quantum rend la règle testable dans la couche portable. Une tâche prête de faible priorité peut attendre indéfiniment. |
-| Priorités fixes avec quantum, inspirées de `SCHED_RR` | Garder le même ordre entre niveaux et faire tourner les tâches d’un même niveau à l’expiration de leur quantum. | Partager le CPU entre tâches de même priorité exige de suivre le temps d’exécution. Les tâches moins prioritaires peuvent toujours rester en attente. |
-| Priorités calculées pour le temps partagé, inspirées d’ULE de FreeBSD | Estimer l’interactivité d’après le temps de sommeil volontaire et le temps d’exécution. Ce score intervient dans le calcul de priorité des tâches en temps partagé. | Examiner cette approche si la réactivité du shell et la progression des tâches de fond deviennent des critères mesurés. Elle demande des données d’exécution supplémentaires. |
+| Fixed priorities and FIFO, inspired by `SCHED_FIFO` | Select the head of the non-empty queue with the highest priority. At equal priority, a woken task goes to the end of the queue and a voluntary yield puts the task back at the end of the queue. | An explicit order without a quantum makes the rule testable in the portable layer. A ready low-priority task can wait indefinitely. |
+| Fixed priorities with a quantum, inspired by `SCHED_RR` | Keep the same order between levels and rotate the tasks of the same level when their quantum expires. | Sharing the CPU between tasks of the same priority requires tracking execution time. Lower-priority tasks can still be left waiting. |
+| Computed priorities for time sharing, inspired by FreeBSD's ULE | Estimate interactivity from voluntary sleep time and execution time. This score feeds into the priority computation of time-sharing tasks. | Consider this approach if shell responsiveness and background task progress become measured criteria. It requires additional execution data. |
 
-Sources primaires. [Linux man-pages 6.19, sched(7), sections SCHED_FIFO et SCHED_RR](https://man7.org/linux/man-pages/man7/sched.7.html). [Jeff Roberson, ULE, BSDCon 2003, sections 3.2–3.4](https://papers.freebsd.org/2003/BSDCon/jeff-ule_scheduler.files/jeff-ule_scheduler-paper.pdf).
+Primary sources. [Linux man-pages 6.19, sched(7), sections SCHED_FIFO and SCHED_RR](https://man7.org/linux/man-pages/man7/sched.7.html). [Jeff Roberson, ULE, BSDCon 2003, sections 3.2–3.4](https://papers.freebsd.org/2003/BSDCon/jeff-ule_scheduler.files/jeff-ule_scheduler-paper.pdf).
 
-## Décision d’architecture proposée
+## Proposed architecture decision
 
-**Statut de la politique décrite.** Proposition. Consigner la règle retenue et les résultats de validation dans le registre des décisions.
+**Status of the described policy.** Proposal. Record the chosen rule and the validation results in the decision register.
 
-**Proposition.** Adopter une priorité fixe stricte avec ordre FIFO entre tâches de même niveau. Pour le premier essai, utiliser trois niveaux nommés `Haute`, `Normale` et `Basse`, dans cet ordre, et une capacité totale fixe `N`. La priorité est fixée à l’inscription. Une tâche nouvellement exécutable rejoint la fin de la file de son niveau. La sélection consulte la tête de la meilleure file et la laisse en place. Une cession volontaire déplace la tâche en fin de file. L’exécuteur retire les tâches bloquées ou terminées. Une tâche bloquée rejoint la fin de sa file lorsqu’elle redevient exécutable.
+**Proposal.** Adopt a strict fixed priority with FIFO order between tasks of the same level. For the first trial, use three levels named `High`, `Normal` and `Low`, in that order, and a fixed total capacity `N`. The priority is set at registration. A newly runnable task joins the end of its level's queue. Selection looks at the head of the best queue and leaves it in place. A voluntary yield moves the task to the end of the queue. The executor removes blocked or finished tasks. A blocked task joins the end of its queue when it becomes runnable again.
 
-**Raison et limite.** La règle permet de comparer les choix sur une séquence d’événements reproductible, avec la capacité fixe et les identifiants uniques du PoC. Une charge continue en haute priorité peut priver de CPU les niveaux inférieurs. Une tâche qui reste en tête peut aussi retarder ses pairs. Revoir la discipline si les traces d’intégration montrent une attente incompatible avec les besoins du shell ou des tâches de fond.
+**Rationale and limit.** The rule lets us compare the choices on a reproducible sequence of events, with the PoC's fixed capacity and unique identifiers. A continuous high-priority load can starve the lower levels of CPU. A task that stays at the head can also delay its peers. Revisit the discipline if the integration traces show waiting times incompatible with the needs of the shell or the background tasks.
 
-**Périmètre.** La politique portable choisit un `TaskId` parmi les tâches exécutables. L’exécuteur gère les états, la synchronisation et le changement de contexte. Le timer comptabilise ses ticks. Le compteur de changements de contexte évolue après une bascule effective. L’intégration x86_64 devra fixer les points de réévaluation et les conditions de préemption. Le prototype adaptatif sert de référence pour la gestion des files et des événements. Lors du raccordement, traiter explicitement les refus d’insertion, notamment quand une file de destination est pleine.
+**Scope.** The portable policy chooses a `TaskId` among the runnable tasks. The executor manages states, synchronization and the context switch. The timer counts its ticks. The context-switch counter changes after an effective switch. The x86_64 integration will have to set the re-evaluation points and the preemption conditions. The adaptive prototype serves as the reference for queue and event handling. When wiring it in, handle insertion refusals explicitly, in particular when a destination queue is full.
 
-## Scénarios d’acceptation à exécuter
+## Acceptance scenarios to run
 
-| ID | Mise en situation | Résultat attendu |
+| ID | Setup | Expected result |
 | --- | --- | --- |
-| S01 | Liste vide, puis tentative d’inscription avec capacité nulle. | Sélection `None` et refus de l’inscription. |
-| S02 | Inscrire `A` en priorité basse, `B` en normale, `C` en haute. | Sélection `C`. Après retrait de `C`, sélection `B`, puis `A` après retrait de `B`. |
-| S03 | Inscrire `B` puis `A` au même niveau. Appeler deux fois la sélection. | `B` aux deux appels. Après cession de `B`, sélection `A`. |
-| S04 | Inscrire `A` puis `B` au même niveau. Retirer `A` pour simuler un blocage, puis la réinscrire. | `B` reste en tête. `A` redevient sélectionnable après le départ de `B`. |
-| S05 | Inscrire `A` en haute priorité, puis tenter d’inscrire le même `A` en basse. Remplir la capacité totale `N` et tenter d’ajouter un identifiant absent. | Refus du doublon, puis refus pour capacité atteinte. Taille et ordre conservés après chaque refus. |
-| S06 | Garder une tâche haute et une basse éligibles pendant plusieurs décisions. Retirer la haute. | La haute est choisie à chaque appel jusqu’à son retrait. La basse est alors sélectionnée. |
-| S07 | Sur l’image intégrée, enregistrer un tick, une sélection sans bascule, puis un changement de contexte effectif. | Les traces distinguent les trois événements. Seule la bascule incrémente le compteur de changements de contexte. |
+| S01 | Empty list, then a registration attempt with zero capacity. | Selection returns `None` and the registration is refused. |
+| S02 | Register `A` at low priority, `B` at normal, `C` at high. | Selection returns `C`. After removing `C`, selection returns `B`, then `A` after removing `B`. |
+| S03 | Register `B` then `A` at the same level. Call selection twice. | `B` on both calls. After `B` yields, selection returns `A`. |
+| S04 | Register `A` then `B` at the same level. Remove `A` to simulate blocking, then register it again. | `B` stays at the head. `A` becomes selectable again after `B` leaves. |
+| S05 | Register `A` at high priority, then try to register the same `A` at low. Fill the total capacity `N` and try to add an absent identifier. | The duplicate is refused, then the addition is refused for capacity reached. Size and order are kept after each refusal. |
+| S06 | Keep a high task and a low task eligible over several decisions. Remove the high one. | The high one is chosen on every call until it is removed. The low one is then selected. |
+| S07 | On the integrated image, record a tick, a selection without a switch, then an effective context switch. | The traces distinguish the three events. Only the switch increments the context-switch counter. |
 
-## Enregistrer les résultats
+## Recording the results
 
-Rejouer les mêmes arrivées de tâches sur la rotation de référence et la politique proposée. Consigner les identifiants retournés, la révision testée et les résultats de S01 à S06. Après raccordement de l’exécuteur, conserver séparément les traces QEMU de S07 et la version de l’image intégrée. Reporter la règle validée, les points de réévaluation et les liens vers les preuves dans la décision d’architecture et les fiches T02/T04.
+Replay the same task arrivals on the reference rotation and on the proposed policy. Record the returned identifiers, the tested revision and the results of S01 to S06. Once the executor is wired in, keep the QEMU traces of S07 and the version of the integrated image separately. Carry the validated rule, the re-evaluation points and the links to the evidence over to the architecture decision and the T02/T04 sheets.
 
-[Registre des décisions](../objecitf_obligatoire_2/md/registre_decisions.md) · [Stratégie de tests](../objecitf_obligatoire_2/md/strategie_de_tests.md)
+[Decision register](../objecitf_obligatoire_2/md/registre_decisions.md) · [Test strategy](../objecitf_obligatoire_2/md/strategie_de_tests.md)
 
-## Mise en œuvre proposée dans le dépôt
+## Proposed implementation in the repository
 
-**Isoler la sélection portable.** L’exemple utilise `foundation/kernel-core/`, conformément au workspace du banc de référence. Une PR sur la politique peut se limiter à la bibliothèque et à ses tests hôte. Recenser les appels au sélecteur avant de modifier son interface.
+**Isolate the portable selection.** The example uses `foundation/kernel-core/`, matching the workspace of the reference benchmark. A PR on the policy can be limited to the library and its host tests. List the calls to the selector before changing its interface.
 
-| Emplacement | Travail attendu |
+| Location | Expected work |
 | --- | --- |
-| `foundation/kernel-core/Cargo.toml` | Déclarer la bibliothèque Rust 2021 sans dépendance. |
-| `foundation/kernel-core/src/lib.rs` | Déclarer `no_std`, interdire `unsafe` et exporter le module `scheduler`. |
-| `foundation/kernel-core/src/scheduler.rs` | Ajouter le contrat de sélection, le type de priorité, les erreurs et les tests du module. |
-| `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs` | Relire les appels `spawn`, `tick` et `snapshot`. Ils servent de points de repère pour la PR d’intégration. Le prototype exécute `Task::simulate_tick` sur trois files et mesure ses événements simulés. |
-| `POC/ferrum_Poc_adaptative_sheduller/src/interrupts.rs` | Examiner l’appel `scheduler::tick()` dans le gestionnaire timer et l’acquittement. Documenter l’ordre retenu avant toute modification matérielle. |
+| `foundation/kernel-core/Cargo.toml` | Declare the Rust 2021 library with no dependencies. |
+| `foundation/kernel-core/src/lib.rs` | Declare `no_std`, forbid `unsafe` and export the `scheduler` module. |
+| `foundation/kernel-core/src/scheduler.rs` | Add the selection contract, the priority type, the errors and the module's tests. |
+| `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs` | Review the `spawn`, `tick` and `snapshot` calls. They serve as landmarks for the integration PR. The prototype runs `Task::simulate_tick` on three queues and measures its simulated events. |
+| `POC/ferrum_Poc_adaptative_sheduller/src/interrupts.rs` | Examine the `scheduler::tick()` call in the timer handler and the acknowledgement. Document the chosen order before any hardware change. |
 
-### Contrat du premier incrément
+### Contract of the first increment
 
-La capacité `N` est globale et fixée à la compilation. Les `len` premières cases contiennent les tâches éligibles dans l’ordre d’inscription ou de réinscription. Les suivantes sont libres. Chaque `TaskId` apparaît une seule fois. La valeur numérique `0` correspond au niveau `High`, qui précède `Normal` puis `Low`. Un identifiant dupliqué ou une file pleine renvoie une erreur et conserve l’état. Pour `N = 0`, une inscription échoue et la sélection retourne `None`.
+The capacity `N` is global and fixed at compile time. The first `len` slots hold the eligible tasks in order of registration or re-registration. The following ones are free. Each `TaskId` appears only once. The numeric value `0` corresponds to the `High` level, which comes before `Normal` and then `Low`. A duplicate identifier or a full queue returns an error and keeps the state. For `N = 0`, a registration fails and selection returns `None`.
 
-Le tableau conserve l’ordre FIFO à chaque niveau. `min_by_key` retourne le premier élément lorsque les clés minimales sont égales. La sélection conserve l’ordre. Le retrait décale les cases restantes. Lors d’un réveil, `register` ajoute la tâche en fin de tableau. Une cession volontaire déplace la tâche en fin de tableau et garde son niveau. Avec une tâche haute continuellement prête, une tâche basse peut rester en attente. Les opérations de sélection, de retrait et de cession parcourent au plus `N` éléments. Consigner cette limite et mesurer le coût avant tout appel depuis un chemin d’interruption. [Documentation Rust de `min_by_key`](https://doc.rust-lang.org/core/iter/trait.Iterator.html#method.min_by_key)
+The array keeps the FIFO order at each level. `min_by_key` returns the first element when the minimum keys are equal. Selection keeps the order. Removal shifts the remaining slots. On a wake-up, `register` adds the task at the end of the array. A voluntary yield moves the task to the end of the array and keeps its level. With a high task continuously ready, a low task can be left waiting. The selection, removal and yield operations go through at most `N` elements. Record this limit and measure the cost before any call from an interrupt path. [Rust documentation of `min_by_key`](https://doc.rust-lang.org/core/iter/trait.Iterator.html#method.min_by_key)
 
-### Fichiers de départ à copier dans la branche
+### Starter files to copy into the branch
 
-Dans `foundation/kernel-core/Cargo.toml`.
+In `foundation/kernel-core/Cargo.toml`.
 
 ```toml
 [package]
@@ -74,7 +74,7 @@ version = "0.1.0"
 edition = "2021"
 ```
 
-Dans `foundation/kernel-core/src/lib.rs`.
+In `foundation/kernel-core/src/lib.rs`.
 
 ```rust
 #![no_std]
@@ -83,7 +83,7 @@ Dans `foundation/kernel-core/src/lib.rs`.
 pub mod scheduler;
 ```
 
-Dans `foundation/kernel-core/src/scheduler.rs`. Conserver les éventuels autres modules de la bibliothèque lorsqu’ils existent dans la branche.
+In `foundation/kernel-core/src/scheduler.rs`. Keep any other modules of the library if they exist in the branch.
 
 ```rust
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -108,7 +108,7 @@ struct ReadyTask {
     priority: Priority,
 }
 
-/// Liste de capacité globale N, en ordre FIFO au sein de chaque priorité.
+/// List with a global capacity N, in FIFO order within each priority.
 pub struct PriorityScheduler<const N: usize> {
     ready: [Option<ReadyTask>; N],
     len: usize,
@@ -124,7 +124,7 @@ impl<const N: usize> Default for PriorityScheduler<N> {
 }
 
 impl<const N: usize> PriorityScheduler<N> {
-    /// Ajoute une tâche en fin de file et conserve l'état en cas d'erreur.
+    /// Adds a task at the end of the queue and keeps the state on error.
     pub fn register(&mut self, id: TaskId, priority: Priority) -> Result<(), RegisterError> {
         if self.index_of(id).is_some() {
             return Err(RegisterError::Duplicate);
@@ -137,7 +137,7 @@ impl<const N: usize> PriorityScheduler<N> {
         Ok(())
     }
 
-    /// Retourne l'identifiant de la prochaine tâche éligible sans modifier la file.
+    /// Returns the identifier of the next eligible task without changing the queue.
     pub fn select_next(&self) -> Option<TaskId> {
         self.ready[..self.len]
             .iter()
@@ -146,7 +146,7 @@ impl<const N: usize> PriorityScheduler<N> {
             .map(|task| task.id)
     }
 
-    /// Retire la tâche après blocage ou fin. Retourne false si elle est absente.
+    /// Removes the task after it blocks or finishes. Returns false if it is absent.
     pub fn remove(&mut self, id: TaskId) -> bool {
         let Some(index) = self.index_of(id) else {
             return false;
@@ -157,7 +157,7 @@ impl<const N: usize> PriorityScheduler<N> {
         true
     }
 
-    /// Replace la tâche qui cède en fin de sa priorité.
+    /// Moves the yielding task to the end of its priority.
     pub fn yield_now(&mut self, id: TaskId) -> bool {
         let Some(index) = self.index_of(id) else {
             return false;
@@ -176,7 +176,7 @@ impl<const N: usize> PriorityScheduler<N> {
 }
 ```
 
-Ajouter ces premiers tests en bas du même fichier. Poursuivre avec les scénarios S01 à S06 de la fiche principale.
+Add these first tests at the bottom of the same file. Continue with scenarios S01 to S06 of the main sheet.
 
 ```rust
 #[cfg(test)]
@@ -228,9 +228,9 @@ mod tests {
 }
 ```
 
-### Vérification et normes de la PR
+### PR checks and standards
 
-Dans `foundation/kernel-core/`, avec Rust, rustfmt et Clippy installés. Utiliser la version de Rust validée par l’équipe. La campagne archivée utilisait Rust 1.90.0. Les commandes ci-dessous portent sur la bibliothèque portable.
+In `foundation/kernel-core/`, with Rust, rustfmt and Clippy installed. Use the Rust version validated by the team. The archived campaign used Rust 1.90.0. The commands below apply to the portable library.
 
 ```sh
 rustc --version
@@ -241,13 +241,13 @@ cargo test --offline
 cargo clippy --offline --all-targets -- -D warnings
 ```
 
-Appliquer la proposition T16 du dépôt. Nommer les types en `UpperCamelCase`, les fonctions en `snake_case` et les constantes en `SCREAMING_SNAKE_CASE`. Documenter l’ordre des priorités et le contrat de capacité. Réserver `Result` aux échecs et `Option` à l’absence attendue. Rester en `no_std` dans la bibliothèque. Dans la couche matérielle, justifier chaque `unsafe` par un commentaire `SAFETY` qui indique la précondition. Faire relire la règle, les scénarios d’échec et l’impact sur les appelants. Archiver la révision, la toolchain, la commande et son résultat. [Normes Rust proposées par FerrumOS](../objecitf_obligatoire_2/md/normes_rust.md)
+Apply the repository's T16 proposal. Name types in `UpperCamelCase`, functions in `snake_case` and constants in `SCREAMING_SNAKE_CASE`. Document the priority order and the capacity contract. Reserve `Result` for failures and `Option` for an expected absence. Stay `no_std` in the library. In the hardware layer, justify each `unsafe` with a `SAFETY` comment stating the precondition. Have the rule, the failure scenarios and the impact on callers reviewed. Archive the revision, the toolchain, the command and its result. [Rust standards proposed by FerrumOS](../objecitf_obligatoire_2/md/normes_rust.md)
 
-### Raccordement au CPU dans une PR distincte
+### Wiring to the CPU in a separate PR
 
-1. Choisir le PoC cible avec l’équipe. Brancher la bibliothèque comme dépendance locale après la validation des tests hôte. L’exécuteur possède les états, les contextes et la synchronisation. Lui faire appeler le sélecteur aux points définis avec l’équipe, par exemple lors d’un blocage, d’une fin ou d’une cession volontaire.
-2. À chaque réveil, réinscrire la tâche selon son niveau. Traiter `Full` et `Duplicate` à l’appel. Pour une réinsertion dans le simulateur, s’assurer que la tâche reste comptabilisée si la destination est pleine. Choisir ensuite le mécanisme de réévaluation en présence d’une nouvelle tâche haute. Le chemin de l’IRQ et son acquittement exigent une revue dédiée.
-3. Distinguer dans la télémétrie `tick`, `TaskId` sélectionné et contexte effectivement changé. Un compteur de sélection mesure une décision. Le compteur de changements de contexte avance après la bascule. Préparer le scénario S07 avec traces série de ces trois événements. La preuve CPU dépend de l’intégration de l’exécuteur.
-4. Depuis `POC/ferrum_Poc_adaptative_sheduller/`, sur l’environnement Garuda ou Arch configuré selon le README, utiliser `make build`, puis `make run` pour l’affichage VGA. `make run-serial` lance QEMU sans fenêtre et expose le port série. Ajouter une instrumentation série dans la PR d’intégration pour que ce mode puisse fournir les traces S07.
+1. Choose the target PoC with the team. Plug the library in as a local dependency once the host tests are validated. The executor owns the states, the contexts and the synchronization. Have it call the selector at the points defined with the team, for example when a task blocks, finishes or yields voluntarily.
+2. On each wake-up, re-register the task at its level. Handle `Full` and `Duplicate` at the call site. For a reinsertion in the simulator, make sure the task stays accounted for if the destination is full. Then choose the re-evaluation mechanism when a new high task arrives. The IRQ path and its acknowledgement require a dedicated review.
+3. In the telemetry, distinguish `tick`, the selected `TaskId` and the context actually switched. A selection counter measures a decision. The context-switch counter advances after the switch. Prepare scenario S07 with serial traces of these three events. The CPU evidence depends on the integration of the executor.
+4. From `POC/ferrum_Poc_adaptative_sheduller/`, on the Garuda or Arch environment set up according to the README, use `make build`, then `make run` for the VGA display. `make run-serial` starts QEMU without a window and exposes the serial port. Add serial instrumentation in the integration PR so that this mode can provide the S07 traces.
 
-Joindre à la PR la décision d’architecture, les traces de sélection et les résultats des tests portables. Rattacher les traces QEMU à la révision de l’image testée. [Manuel Linux `sched(7)` pour la discipline FIFO](https://man7.org/linux/man-pages/man7/sched.7.html)
+Attach the architecture decision, the selection traces and the results of the portable tests to the PR. Tie the QEMU traces to the revision of the tested image. [Linux `sched(7)` manual for the FIFO discipline](https://man7.org/linux/man-pages/man7/sched.7.html)

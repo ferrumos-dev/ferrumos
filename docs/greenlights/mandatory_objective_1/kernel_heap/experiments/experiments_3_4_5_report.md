@@ -1,385 +1,374 @@
-# Compte rendu des expériences 3, 4 et 5 sur l'allocateur mémoire
+# Report of experiments 3, 4 and 5 on the memory allocator
 
-> Suite du compte rendu des expériences 1 et 2. Ces trois expériences complètent
-> les mesures de référence (« avant ») de l'objectif **Mesurer et optimiser les
-> performances mémoire**.
-> Exécutées le 19 octobre 2026 sur `POC/ferrum_Poc_adaptative_sheduller`.
-> Aucune optimisation n'a encore été appliquée.
+> Follow-up to the report of experiments 1 and 2. These three experiments
+> complete the baseline ("before") measurements for the objective **Measure and
+> optimize memory performance**.
+> Run on 19 October 2026 on `POC/ferrum_Poc_adaptative_sheduller`.
+> No optimization has been applied yet.
 
 ---
 
-## 0. Synthèse : chaque test et son résultat
+## 0. Summary: each test and its result
 
-| Test | Ce qu'il vérifie | Résultat |
+| Test | What it checks | Result |
 |---|---|---|
-| **Expérience 3**, remplir le tas de blocs de 1 Kio jusqu'au refus, tout libérer, recommencer trois fois | Échec explicite sans corruption, puis reprise possible | **Réussi sous condition.** 100 blocs à chaque tour, reprise complète, 0 erreur. Mais la reprise exige de tout libérer, ce qu'un vrai noyau ne fera jamais. |
-| **Expérience 4**, 500 cycles d'allocation de page, mappage, écriture, démappage et libération | Traductions correctes et absence de pertes de pages | **Réussi avec un coût fixe.** 0 cadre perdu, 0 erreur de traduction. Mais les 3 cadres de tables de pages du premier mappage ne reviennent jamais. |
-| **Expérience 5**, rejouer 10 000 allocations et 200 cycles de pages avec le timer actif | Absence de blocage et conservation des données | **Réussi, mais faiblement sollicité.** 0 corruption, 8 à 10 interruptions seulement, et le gestionnaire du timer n'alloue pas. |
-| **Expérience 5**, partie « plusieurs tâches » | Même chose avec plusieurs tâches | **Impossible.** L'ordonnanceur simule les tâches, sans changement de contexte. |
-| **Isolation**, une image bootable par expérience | Les résultats ne dépendent plus de l'ordre d'exécution | **Fait.** Les cinq expériences bootent chacune un noyau neuf, résultats identiques. |
+| **Experiment 3**, fill the heap with 1 KiB blocks until refusal, free everything, start again three times | Explicit failure without corruption, then recovery possible | **Passed, with a condition.** 100 blocks each round, complete recovery, 0 errors. But recovery requires freeing everything, which a real kernel will never do. |
+| **Experiment 4**, 500 cycles of page allocation, mapping, writing, unmapping and freeing | Correct translations and no lost pages | **Passed, with a fixed cost.** 0 frames lost, 0 translation errors. But the 3 page table frames of the first mapping never come back. |
+| **Experiment 5**, replay 10,000 allocations and 200 page cycles with the timer active | No deadlock and data preserved | **Passed, but lightly exercised.** 0 corruption, only 8 to 10 interrupts, and the timer handler does not allocate. |
+| **Experiment 5**, "several tasks" part | The same with several tasks | **Impossible.** The scheduler simulates tasks, without context switches. |
+| **Isolation**, one bootable image per experiment | Results no longer depend on the execution order | **Done.** The five experiments each boot a fresh kernel, identical results. |
 
-**Sur les cinq expériences du protocole, une seule échoue : la deuxième.** C'est
-elle qui définit le travail d'optimisation à venir.
+**Of the protocol's five experiments, only one fails: the second.** It is the
+one that defines the optimization work ahead.
 
 ---
 
-## 1. Ce que ces trois expériences doivent établir
+## 1. What these three experiments must establish
 
-| Expérience | Ce qu'elle doit vérifier |
+| Experiment | What it must check |
 |---|---|
-| **3**, épuiser une réserve bornée avec une API d'allocation pouvant échouer, puis libérer et recommencer | Échec explicite sans corruption, puis reprise possible |
-| **4**, répéter allocation de page, mapping, écriture, démappage et libération | Traductions correctes et absence de pertes de pages inexpliquées |
-| **5**, rejouer les tests avec interruptions actives, puis avec plusieurs tâches lorsque l'ordonnanceur le permet | Absence de blocage et conservation des données |
+| **3**, exhaust a bounded reserve with an allocation API that can fail, then free and start again | Explicit failure without corruption, then recovery possible |
+| **4**, repeat page allocation, mapping, writing, unmapping and freeing | Correct translations and no unexplained page losses |
+| **5**, replay the tests with interrupts enabled, then with several tasks once the scheduler allows it | No deadlock and data preserved |
 
-L'expérience 3 teste le comportement **à la limite**. L'expérience 4 descend
-d'un étage, sous le tas, au niveau des pages physiques. L'expérience 5 vérifie
-que tout ce qui précède reste vrai quand le matériel interrompt le noyau.
+Experiment 3 tests the behavior **at the limit**. Experiment 4 goes down one
+level, below the heap, to physical pages. Experiment 5 checks that everything
+above stays true when the hardware interrupts the kernel.
 
 ---
 
-## 2. Environnement de mesure
+## 2. Measurement environment
 
-Identique à celui des expériences 1 et 2, figé dans
+Identical to that of experiments 1 and 2, frozen in
 `POC/ferrum_Poc_adaptative_sheduller/test_environment.md`.
 
-| Élément | Valeur |
+| Item | Value |
 |---|---|
 | Rust | `nightly-2026-01-15` |
 | `bootimage` | 0.10.3 |
 | `bootloader` | 0.9.34 |
-| QEMU | 11.1.0, sans accélération matérielle |
-| Tas | 100 Kio |
-| Cadres physiques disponibles | 30 887 au démarrage des expériences |
-| Commande | `cargo test` |
+| QEMU | 11.1.0, without hardware acceleration |
+| Heap | 100 KiB |
+| Physical frames available | 30,887 at the start of the experiments |
+| Command | `cargo test` |
 
 ---
 
-## 3. Expérience 3, épuisement et reprise
+## 3. Experiment 3, exhaustion and recovery
 
-### 3.1 Protocole
+### 3.1 Protocol
 
-- Allouer des blocs de **1 Kio** avec `try_alloc`, qui renvoie une erreur au lieu de paniquer, jusqu'à ce que l'allocateur refuse.
-- À chaque allocation, vérifier l'alignement, l'absence de chevauchement, et remplir le bloc d'un motif propre au tour en cours.
-- Au refus, vérifier que **tous les blocs déjà alloués sont intacts**, puis tenter une petite allocation de 8 octets pour confirmer que le refus est stable et non aléatoire.
-- Tout libérer, puis **recommencer trois tours complets**.
-- La reprise est jugée complète si les trois tours atteignent la **même capacité**.
+- Allocate **1 KiB** blocks with `try_alloc`, which returns an error instead of panicking, until the allocator refuses.
+- On each allocation, check the alignment, the absence of overlap, and fill the block with a pattern specific to the current round.
+- On refusal, check that **all already-allocated blocks are intact**, then try a small 8-byte allocation to confirm that the refusal is stable and not random.
+- Free everything, then **start again for three full rounds**.
+- Recovery is judged complete if the three rounds reach the **same capacity**.
 
-### 3.2 Résultats
+### 3.2 Results
 
-![Expérience 3, trois exécutions](images/experience-3.png)
+![Experiment 3, three runs](images/experience-3.png)
 
-| Exécution | Capacité tour 1 | Capacité tour 2 | Capacité tour 3 | Erreurs | Cycles |
+| Run | Round 1 capacity | Round 2 capacity | Round 3 capacity | Errors | Cycles |
 |---|---|---|---|---|---|
-| 1 | 100 blocs | 100 blocs | 100 blocs | **0** | 494 001 274 |
-| 2 | 100 blocs | 100 blocs | 100 blocs | **0** | 508 222 813 |
-| 3 | 100 blocs | 100 blocs | 100 blocs | **0** | 383 021 659 |
+| 1 | 100 blocks | 100 blocks | 100 blocks | **0** | 494,001,274 |
+| 2 | 100 blocks | 100 blocks | 100 blocks | **0** | 508,222,813 |
+| 3 | 100 blocks | 100 blocks | 100 blocks | **0** | 383,021,659 |
 
-### 3.3 Interprétation
+### 3.3 Interpretation
 
-**L'échec est explicite et propre.** L'allocateur refuse sans paniquer, aucun
-bloc déjà alloué n'est corrompu par le refus, et le refus se répète de façon
-stable tant que rien n'est libéré.
+**The failure is explicit and clean.** The allocator refuses without panicking,
+no already-allocated block is corrupted by the refusal, and the refusal repeats
+consistently as long as nothing is freed.
 
-**La reprise est complète**, mais à une condition qui est exactement le défaut
-mesuré dans l'expérience 2 : il faut libérer **absolument tout**. Les trois
-tours atteignent 100 blocs, ce qui confirme que la remise à zéro restitue bien
-l'intégralité du tas.
+**Recovery is complete**, but under a condition that is exactly the defect
+measured in experiment 2: **absolutely everything** must be freed. The three
+rounds reach 100 blocks, which confirms that the reset does give back the whole
+heap.
 
-Le chiffre de 100 blocs est cohérent : 100 × 1 Kio = 102 400 octets, soit la
-taille exacte du tas. L'allocateur ne gaspille donc **rien** en métadonnées, ce
-qui est la seule qualité réelle d'un allocateur à pointeur.
+The figure of 100 blocks is consistent: 100 × 1 KiB = 102,400 bytes, the exact
+size of the heap. The allocator therefore wastes **nothing** on metadata, which
+is the only real strength of a pointer allocator.
 
-> **À retenir pour les cycles d'optimisation :** cette capacité de 100 blocs est
-> un second chiffre de référence. Une liste chaînée de blocs libres ajoutera des
-> métadonnées, donc cette capacité **baissera**. C'est le prix à payer, et il
-> faudra l'annoncer et le mesurer.
+> **To keep in mind for the optimization cycles:** this capacity of 100 blocks
+> is a second reference figure. A linked list of free blocks will add metadata,
+> so this capacity **will drop**. That is the price to pay, and it will have to
+> be announced and measured.
 
 ---
 
-## 4. Expérience 4, cycle de pages
+## 4. Experiment 4, page cycle
 
-### 4.1 Protocole
+### 4.1 Protocol
 
-- Un cycle complet : allouer un cadre physique, le **mapper** à une adresse virtuelle, **écrire** une valeur unique, **relire**, **démapper**, **libérer** le cadre.
-- **500 cycles** sur la même adresse virtuelle.
-- À chaque cycle, deux vérifications de traduction :
-  1. après le mappage, l'adresse virtuelle doit se traduire vers **le cadre exact** qui vient d'être alloué ;
-  2. après le démappage, l'adresse ne doit **plus se traduire du tout**.
-- Le nombre de cadres physiques libres est relevé avant et après la boucle. La différence doit être nulle.
+- One complete cycle: allocate a physical frame, **map** it to a virtual address, **write** a unique value, **read it back**, **unmap**, **free** the frame.
+- **500 cycles** on the same virtual address.
+- On each cycle, two translation checks:
+  1. after mapping, the virtual address must translate to **the exact frame** that was just allocated;
+  2. after unmapping, the address must **no longer translate at all**.
+- The number of free physical frames is recorded before and after the loop. The difference must be zero.
 
-### 4.2 Résultats
+### 4.2 Results
 
-![Expérience 4, trois exécutions](images/experience-4.png)
+![Experiment 4, three runs](images/experience-4.png)
 
-| Exécution | Cycles | Cadres libres avant | Après 500 cycles | Perdus | Erreurs de traduction |
+| Run | Cycles | Free frames before | After 500 cycles | Lost | Translation errors |
 |---|---|---|---|---|---|
-| 1 | 500 | 30 887 | 30 887 | **0** | **0** |
-| 2 | 500 | 30 887 | 30 887 | **0** | **0** |
-| 3 | 500 | 30 887 | 30 887 | **0** | **0** |
+| 1 | 500 | 30,887 | 30,887 | **0** | **0** |
+| 2 | 500 | 30,887 | 30,887 | **0** | **0** |
+| 3 | 500 | 30,887 | 30,887 | **0** | **0** |
 
-### 4.3 Interprétation
+### 4.3 Interpretation
 
-**Les traductions sont correctes et il n'y a aucune perte de page.** Sur 500
-cycles, l'adresse virtuelle pointe toujours vers le bon cadre physique, et plus
-vers rien après démappage. Le compte de cadres libres revient exactement à son
-point de départ.
+**The translations are correct and no page is lost.** Over 500 cycles, the
+virtual address always points to the right physical frame, and to nothing after
+unmapping. The free frame count returns exactly to its starting point.
 
-Un détail compte : la boucle est précédée d'**un cycle d'échauffement**. Ce
-premier mappage sur une plage d'adresses vierge consomme **3 cadres** pour
-construire les tables de pages des niveaux intermédiaires, et ces 3 cadres ne
-sont jamais rendus au démappage.
+One detail matters: the loop is preceded by **a warm-up cycle**. This first
+mapping on an untouched address range consumes **3 frames** to build the page
+tables of the intermediate levels, and these 3 frames are never given back on
+unmapping.
 
-**Ce n'est donc pas « zéro perte », c'est « zéro perte après un coût fixe de 3
-cadres par plage d'adresses »**, soit 12 Kio. Tant qu'un noyau réutilise les
-mêmes plages, le coût reste négligeable. Un noyau qui mappe et démappe des
-plages toujours nouvelles, ce que fera un espace utilisateur avec de vrais
-processus, fuira **12 Kio par plage**.
+**So it is not "zero loss", it is "zero loss after a fixed cost of 3 frames per
+address range"**, that is 12 KiB. As long as a kernel reuses the same ranges,
+the cost stays negligible. A kernel that maps and unmaps ever-new ranges, which
+a user space with real processes will do, will leak **12 KiB per range**.
 
-L'expérience 5 le confirme indirectement : elle utilise une adresse virtuelle
-différente, et le relevé montre `30887` cadres avant sa boucle de pages et
-`30884` après, soit exactement **3 cadres** consommés une fois pour toutes.
+Experiment 5 confirms it indirectly: it uses a different virtual address, and
+the record shows `30887` frames before its page loop and `30884` after, exactly
+**3 frames** consumed once and for all.
 
 ---
 
-## 5. Expérience 5, sous interruptions
+## 5. Experiment 5, under interrupts
 
-### 5.1 Protocole
+### 5.1 Protocol
 
-- **Démasquer le timer** dans le contrôleur d'interruptions, ce qui remet le noyau dans des conditions réalistes : le gestionnaire d'interruption s'exécute pendant les tests et fait avancer l'ordonnanceur.
-- Rejouer **10 000 allocations et libérations** à tailles et alignements variés, avec les mêmes vérifications que l'expérience 1, mais avec une graine différente.
-- Enchaîner **200 cycles de pages** sur une nouvelle plage d'adresses.
-- Relever le nombre d'interruptions du timer réellement survenues **pendant** la mesure, pour prouver que les interruptions étaient bien actives.
-- Un blocage se traduirait par l'absence de fin du test, détectée par le délai maximal de QEMU.
+- **Unmask the timer** in the interrupt controller, which puts the kernel back in realistic conditions: the interrupt handler runs during the tests and advances the scheduler.
+- Replay **10,000 allocations and frees** with varied sizes and alignments, with the same checks as experiment 1, but with a different seed.
+- Follow with **200 page cycles** on a new address range.
+- Record the number of timer interrupts that actually occurred **during** the measurement, to prove that interrupts were indeed enabled.
+- A deadlock would show up as the test never finishing, detected by QEMU's maximum timeout.
 
-### 5.2 Résultats
+### 5.2 Results
 
-![Expérience 5, trois exécutions](images/experience-5.png)
+![Experiment 5, three runs](images/experience-5.png)
 
-| Exécution | Opérations | Interruptions timer | Ticks ordonnanceur | Corruption | Erreurs |
+| Run | Operations | Timer interrupts | Scheduler ticks | Corruption | Errors |
 |---|---|---|---|---|---|
-| 1 | 10 200 | 8 | 10 | aucune | **0** |
-| 2 | 10 200 | 9 | 10 | aucune | **0** |
-| 3 | 10 200 | 8 | 10 | aucune | **0** |
+| 1 | 10,200 | 8 | 10 | none | **0** |
+| 2 | 10,200 | 9 | 10 | none | **0** |
+| 3 | 10,200 | 8 | 10 | none | **0** |
 
-Allocations réellement effectuées : **5 211** aux trois exécutions, aucune
-refusée. Le reste des 10 000 itérations correspond aux libérations tirées au
-sort.
+Allocations actually performed: **5,211** across the three runs, none refused.
+The rest of the 10,000 iterations are the randomly drawn frees.
 
-### 5.3 Interprétation
+### 5.3 Interpretation
 
-**Aucun blocage, aucune corruption.** Le test se termine, les motifs sont
-intacts, les cycles de pages restent neutres, et les compteurs montrent que le
-timer a bien interrompu le noyau pendant la mesure.
+**No deadlock, no corruption.** The test finishes, the patterns are intact, the
+page cycles stay neutral, and the counters show that the timer did interrupt
+the kernel during the measurement.
 
-Deux nuances importantes, qui empêchent d'en tirer plus que ce qui est écrit :
+Two important caveats, which prevent us from drawing more than what is written:
 
-**Première nuance : 8 interruptions, ce n'est pas une épreuve sérieuse.** Le
-timer bat à environ 18 Hz, donc une poignée de fois seulement pendant le test.
-La probabilité qu'une interruption tombe précisément pendant qu'un verrou de
-l'allocateur est tenu reste faible. L'absence de blocage est un bon signe, ce
-n'est pas une preuve d'absence de course.
+**First caveat: 8 interrupts is not a serious test.** The timer ticks at about
+18 Hz, so only a handful of times during the test. The probability that an
+interrupt falls exactly while an allocator lock is held stays low. The absence
+of deadlock is a good sign, not proof that there is no race.
 
-**Deuxième nuance : le gestionnaire d'interruption n'alloue pas.** La fonction
-appelée par le timer, `scheduler::tick`, travaille sur des files de taille fixe,
-sans toucher au tas. Le scénario le plus dangereux, une interruption qui alloue
-pendant qu'une allocation est déjà en cours, n'est donc **jamais testé**. Le
-verrou tournant de l'allocateur reste non éprouvé.
+**Second caveat: the interrupt handler does not allocate.** The function called
+by the timer, `scheduler::tick`, works on fixed-size queues, without touching
+the heap. The most dangerous scenario, an interrupt that allocates while an
+allocation is already in progress, is therefore **never tested**. The
+allocator's spinlock remains untested.
 
-**La moitié « plusieurs tâches » reste impossible.** L'ordonnanceur simule les
-tâches : il décrémente des compteurs de travail dans des files, sans pile par
-tâche ni changement de contexte. Aucun code utilisateur ne s'exécute réellement
-en parallèle. Cette partie de l'expérience attend que l'ordonnanceur préempte
-pour de vrai.
+**The "several tasks" half remains impossible.** The scheduler simulates tasks:
+it decrements work counters in queues, with no per-task stack and no context
+switch. No user code actually runs in parallel. This part of the experiment is
+waiting for the scheduler to preempt for real.
 
 ---
 
-## 6. Les limites révélées par ces trois expériences
+## 6. The limits revealed by these three experiments
 
-Comme pour le premier compte rendu, cette section sépare les limites **du
-noyau** et les limites **des tests eux-mêmes**.
+As in the first report, this section separates the limits **of the kernel** from
+the limits **of the tests themselves**.
 
-### 6.1 Limites du noyau mises en évidence
+### 6.1 Kernel limits brought to light
 
-#### Limite 1 : la reprise exige une remise à zéro totale, donc n'arrivera jamais
+#### Limit 1: recovery requires a total reset, so it will never happen
 
-L'expérience 3 montre une reprise parfaite : 100 blocs, trois tours de suite.
-Mais elle l'obtient en libérant **tout**, ce qu'un noyau réel ne fera jamais, car
-le shell, l'ordonnanceur et les pilotes gardent en permanence des allocations
-vivantes.
+Experiment 3 shows perfect recovery: 100 blocks, three rounds in a row. But it
+gets there by freeing **everything**, which a real kernel will never do, because
+the shell, the scheduler and the drivers permanently keep live allocations.
 
-Autrement dit, l'expérience 3 valide un mécanisme de reprise **inaccessible en
-production**. C'est la même limite que l'expérience 2, vue depuis l'autre bout :
-là où l'expérience 2 mesurait le gaspillage, l'expérience 3 mesure le prix de
-l'unique échappatoire.
+In other words, experiment 3 validates a recovery mechanism that is
+**unreachable in production**. It is the same limit as experiment 2, seen from
+the other end: where experiment 2 measured the waste, experiment 3 measures the
+price of the only way out.
 
-#### Limite 2 : une seule allocation vivante suffit à tuer le tas, et c'est démontré
+#### Limit 2: a single live allocation is enough to kill the heap, and it has been demonstrated
 
-Cette limite n'était pas prévue au protocole : elle est apparue en exécutant la
-série complète.
+This limit was not planned in the protocol: it appeared when running the full
+series.
 
-Le harnais de tests gardait une liste de cadres récupérés **allouée sur le tas**.
-Une seule allocation, minuscule, vivante en permanence. Conséquence : après
-l'expérience 4, le compteur d'allocations vivantes ne retombait plus jamais à
-zéro, donc la remise à zéro ne se produisait plus, donc l'expérience 5 épuisait
-le tas puis échouait sur **9 252 allocations refusées**. Les tests suivants,
-qui utilisaient `Box`, paniquaient à leur tour sur « memory allocation of 8
-bytes failed ».
+The test harness kept a list of recovered frames **allocated on the heap**. A
+single, tiny allocation, permanently live. Consequence: after experiment 4, the
+live-allocation counter never dropped back to zero, so the reset no longer
+happened, so experiment 5 exhausted the heap and then failed with **9,252
+refused allocations**. The following tests, which used `Box`, panicked in turn
+with "memory allocation of 8 bytes failed".
 
-La correction a consisté à remplacer cette liste par un tableau de taille fixe,
-sans tas. Mais la leçon dépasse le harnais : **dans ce noyau, une seule
-structure de données qui vit longtemps rend le tas définitivement non
-renouvelable**. Ce n'est pas une hypothèse de laboratoire, c'est ce qui vient de
-se produire.
+The fix was to replace this list with a fixed-size array, without the heap. But
+the lesson goes beyond the harness: **in this kernel, a single long-lived data
+structure makes the heap permanently non-renewable**. This is not a laboratory
+hypothesis, it is what just happened.
 
-#### Limite 3 : le coût fixe de 3 cadres par plage d'adresses virtuelles
+#### Limit 3: the fixed cost of 3 frames per virtual address range
 
-Mesuré par l'expérience 4, et confirmé par l'expérience 5 sur une autre adresse.
-Les tables de pages construites au premier mappage ne sont jamais récupérées.
+Measured by experiment 4, and confirmed by experiment 5 on another address. The
+page tables built on the first mapping are never recovered.
 
-Aujourd'hui, avec deux plages utilisées, cela représente 24 Kio, ce qui est
-négligeable sur 30 887 cadres disponibles. Le jour où le noyau chargera de vrais
-processus, chacun avec ses propres plages, ce coût deviendra une fuite
-proportionnelle au nombre de processus créés.
+Today, with two ranges in use, this represents 24 KiB, which is negligible
+against 30,887 available frames. The day the kernel loads real processes, each
+with its own ranges, this cost will become a leak proportional to the number of
+processes created.
 
-#### Limite 4 : le verrou de l'allocateur n'est toujours pas éprouvé
+#### Limit 4: the allocator's lock is still untested
 
-L'expérience 5 ne peut pas le solliciter, puisque le gestionnaire du timer
-n'alloue pas. Le noyau n'a donc **aucune preuve** que son allocateur se comporte
-correctement si une interruption survient au milieu d'une allocation.
+Experiment 5 cannot exercise it, since the timer handler does not allocate. The
+kernel therefore has **no proof** that its allocator behaves correctly if an
+interrupt arrives in the middle of an allocation.
 
-Cette limite est d'autant plus sérieuse qu'un interblocage de ce type a déjà été
-rencontré en construisant le harnais, sur le contrôleur d'interruptions :
-écrire les masques sans désactiver les interruptions fige la machine. Le même
-schéma de verrou existe dans l'allocateur.
+This limit is all the more serious because a deadlock of this kind was already
+encountered while building the harness, on the interrupt controller: writing
+the masks without disabling interrupts freezes the machine. The same lock
+pattern exists in the allocator.
 
-#### Limite 5 : le noyau ne survit pas à un manque de mémoire sur le chemin standard
+#### Limit 5: the kernel does not survive running out of memory on the standard path
 
-Déjà identifiée dans le premier compte rendu, mais ici **observée en vrai** :
-quand le tas a été épuisé par l'expérience 5, le premier `Box` du test suivant a
-provoqué une panique du noyau. `try_alloc` protège les tests, pas le système.
+Already identified in the first report, but here **actually observed**: when the
+heap was exhausted by experiment 5, the first `Box` of the next test caused a
+kernel panic. `try_alloc` protects the tests, not the system.
 
-### 6.2 Limites des expériences elles-mêmes
+### 6.2 Limits of the experiments themselves
 
-#### Limite A : les expériences n'étaient pas isolées, c'est corrigé
+#### Limit A: the experiments were not isolated; this is fixed
 
-C'était la limite la plus importante de cette série, et elle a été découverte à
-nos dépens. Les cinq expériences s'exécutaient dans **le même noyau, sur le même
-tas, sans redémarrage entre elles**. L'expérience 5 n'a pas échoué à cause de
-son propre scénario, mais à cause d'une allocation laissée vivante par
-l'expérience 4.
+This was the most important limit of this series, and we found it the hard way.
+The five experiments ran in **the same kernel, on the same heap, with no reboot
+between them**. Experiment 5 did not fail because of its own scenario, but
+because of an allocation left live by experiment 4.
 
-**Correction apportée :** chaque expérience est devenue un test d'intégration
-autonome, dans `tests/experiment_1.rs` à `tests/experiment_5.rs`. Le noyau a été
-transformé en bibliothèque, et chaque expérience produit **sa propre image
-bootable**. `cargo test` démarre donc sept machines distinctes : une pour les
-tests de capacité, et une par expérience, chacune sur un tas vierge.
+**Fix applied:** each experiment became a standalone integration test, in
+`tests/experiment_1.rs` to `tests/experiment_5.rs`. The kernel was turned into a
+library, and each experiment produces **its own bootable image**. `cargo test`
+therefore boots seven distinct machines: one for the capability tests, and one
+per experiment, each on a fresh heap.
 
-Voir la section 8.1 pour les mesures après isolation.
+See section 8.1 for the measurements after isolation.
 
-#### Limite B : l'expérience 3 mesure une capacité, pas une résistance
+#### Limit B: experiment 3 measures a capacity, not a resilience
 
-Elle remplit le tas avec des blocs **tous identiques**, de 1 Kio. Le résultat de
-100 blocs est donc une division, pas une découverte.
+It fills the heap with blocks that are **all identical**, 1 KiB each. The result
+of 100 blocks is therefore a division, not a discovery.
 
-Un test de résistance ferait l'inverse : des tailles hétérogènes, pour observer
-le comportement au moment précis où le tas se remplit. C'est à ce moment-là que
-les allocateurs réels se fragmentent et échouent prématurément, et ce moment
-n'est pas exploré.
+A stress test would do the opposite: heterogeneous sizes, to observe the
+behavior at the precise moment the heap fills up. That is when real allocators
+fragment and fail early, and that moment is not explored.
 
-#### Limite C : l'expérience 4 ne teste qu'une seule adresse virtuelle
+#### Limit C: experiment 4 tests only one virtual address
 
-Les 500 cycles réutilisent la même page. Les tables de pages sont donc déjà
-construites, et le cas réellement intéressant, celui où chaque cycle utilise une
-plage neuve, n'est exécuté **qu'une seule fois**, pendant l'échauffement.
+The 500 cycles reuse the same page. The page tables are therefore already
+built, and the really interesting case, where each cycle uses a new range, is
+run **only once**, during the warm-up.
 
-Le résultat « zéro perte » est donc vrai pour un noyau qui recycle ses adresses,
-et ne dit rien d'un noyau qui en découvre sans cesse de nouvelles.
+The "zero loss" result is therefore true for a kernel that recycles its
+addresses, and says nothing about a kernel that keeps discovering new ones.
 
-#### Limite D : l'expérience 5 ne crée pas de vraie concurrence
+#### Limit D: experiment 5 does not create real concurrency
 
-Huit interruptions sur un test de quelques centaines de millisecondes, et un
-gestionnaire qui n'alloue pas. La fenêtre de collision est si étroite que
-l'absence de problème ne prouve presque rien.
+Eight interrupts over a test of a few hundred milliseconds, and a handler that
+does not allocate. The collision window is so narrow that the absence of
+problems proves almost nothing.
 
-Pour que cette expérience ait du poids, il faudrait augmenter la fréquence du
-timer, faire allouer le gestionnaire d'interruption, et disposer d'un vrai
-changement de contexte.
+For this experiment to carry weight, the timer frequency would have to be
+increased, the interrupt handler would have to allocate, and a real context
+switch would be needed.
 
-#### Limite E : aucune mesure ne couvre la durée longue
+#### Limit E: no measurement covers long durations
 
-La plus longue expérience dure quelques centaines de millisecondes simulées.
-Rien ne couvre la tenue sur des heures, alors que c'est précisément l'échelle à
-laquelle une fuite lente devient visible.
+The longest experiment lasts a few hundred simulated milliseconds. Nothing
+covers holding up over hours, even though that is precisely the scale at which a
+slow leak becomes visible.
 
-#### Limite F : les durées restent inexploitables finement
+#### Limit F: timings still cannot be used finely
 
-Même constat que pour les expériences 1 et 2 : le compteur de cycles est émulé,
-et l'écart entre exécutions identiques atteint 20 % sur l'expérience 3
-(383 millions contre 508 millions de cycles). Seuls les compteurs déterministes
-font foi.
+Same finding as for experiments 1 and 2: the cycle counter is emulated, and the
+gap between identical runs reaches 20% on experiment 3 (383 million versus
+508 million cycles). Only the deterministic counters can be trusted.
 
-### 6.3 Ce que ces limites imposent pour la suite
+### 6.3 What these limits require for the next steps
 
-| Limite | Ce qu'elle impose |
+| Limit | What it requires |
 |---|---|
-| Expériences non isolées | **Fait** : une image bootable par expérience |
-| Une allocation vivante tue le tas | C'est la cible du premier cycle d'optimisation |
-| 3 cadres par plage virtuelle | Récupérer les tables de pages au démappage, ou l'assumer et le documenter |
-| Verrou de l'allocateur non éprouvé | Faire allouer le gestionnaire d'interruption dans un test dédié |
-| Panique sur manque de mémoire | Décider d'une stratégie de dégradation et la tester |
-| Capacité mesurée avec des blocs identiques | Ajouter un scénario à tailles hétérogènes avant d'optimiser |
-| Une seule adresse virtuelle en expérience 4 | Ajouter un scénario à plages neuves |
-| Durées peu fiables | S'appuyer sur les compteurs déterministes |
+| Experiments not isolated | **Done**: one bootable image per experiment |
+| One live allocation kills the heap | This is the target of the first optimization cycle |
+| 3 frames per virtual range | Recover page tables on unmapping, or accept it and document it |
+| Allocator lock untested | Make the interrupt handler allocate in a dedicated test |
+| Panic when out of memory | Decide on a degradation strategy and test it |
+| Capacity measured with identical blocks | Add a scenario with heterogeneous sizes before optimizing |
+| A single virtual address in experiment 4 | Add a scenario with new ranges |
+| Unreliable timings | Rely on the deterministic counters |
 
 ---
 
-## 7. Fiabilité des mesures
+## 7. Reliability of the measurements
 
-| Grandeur | Reproductible ? | Valeur |
+| Value | Reproducible? | Value |
 |---|---|---|
-| Capacité par tour, expérience 3 | **oui**, aux trois exécutions | 100 / 100 / 100 |
-| Erreurs, les trois expériences | **oui** | 0 |
-| Cadres perdus, expérience 4 | **oui** | 0 |
-| Erreurs de traduction, expérience 4 | **oui** | 0 |
-| Allocations effectuées, expérience 5 | **oui** | 5 211 |
-| Interruptions pendant l'expérience 5 | **non**, 8 ou 9 | dépend de la vitesse d'exécution |
-| Cycles | **non**, jusqu'à 20 % d'écart | compteur émulé par QEMU |
+| Capacity per round, experiment 3 | **yes**, across the three runs | 100 / 100 / 100 |
+| Errors, the three experiments | **yes** | 0 |
+| Frames lost, experiment 4 | **yes** | 0 |
+| Translation errors, experiment 4 | **yes** | 0 |
+| Allocations performed, experiment 5 | **yes** | 5,211 |
+| Interrupts during experiment 5 | **no**, 8 or 9 | depends on execution speed |
+| Cycles | **no**, up to a 20% gap | counter emulated by QEMU |
 
 ---
 
-## 8. Isolation des expériences
+## 8. Isolating the experiments
 
-Après les mesures ci-dessus, la limite A a été levée : chaque expérience boote
-désormais son propre noyau.
+After the measurements above, limit A was removed: each experiment now boots its
+own kernel.
 
-| Avant | Après |
+| Before | After |
 |---|---|
-| Un noyau, un tas, cinq expériences à la suite | Cinq noyaux, cinq tas vierges |
-| L'ordre d'exécution pouvait changer les résultats | Chaque résultat est indépendant des autres |
-| Une allocation vivante dans l'une cassait les suivantes | Impossible, le noyau redémarre entre chaque |
+| One kernel, one heap, five experiments in a row | Five kernels, five fresh heaps |
+| The execution order could change the results | Each result is independent of the others |
+| A live allocation in one broke the following ones | Impossible, the kernel reboots between each |
 
-### 8.1 Mesures après isolation
+### 8.1 Measurements after isolation
 
-![Isolation, une image bootable par expérience](images/isolation-une-image-par-experience.png)
+![Isolation, one bootable image per experiment](images/isolation-une-image-par-experience.png)
 
-| Expérience | Mesure | Avant isolation | Après isolation |
+| Experiment | Measurement | Before isolation | After isolation |
 |---|---|---|---|
-| 1 | Erreurs, épuisements | 0, 13 | **0, 13** |
-| 2 | Itérations tenues | 99 | **99** |
-| 3 | Capacité par tour | 100 / 100 / 100 | **100 / 100 / 100** |
-| 4 | Cadres perdus sur 500 cycles | 0 | **0** |
-| 5 | Corruption sous interruptions | aucune | **aucune** |
+| 1 | Errors, exhaustions | 0, 13 | **0, 13** |
+| 2 | Iterations held | 99 | **99** |
+| 3 | Capacity per round | 100 / 100 / 100 | **100 / 100 / 100** |
+| 4 | Frames lost over 500 cycles | 0 | **0** |
+| 5 | Corruption under interrupts | none | **none** |
 
-Toutes les grandeurs déterministes sont **identiques**, aux trois exécutions.
-C'est le résultat attendu, et il valide rétroactivement les mesures précédentes :
-la contamination existait, mais elle n'avait pas faussé les chiffres publiés,
-elle menaçait seulement ceux à venir.
+All the deterministic values are **identical**, across the three runs. This is
+the expected result, and it retroactively validates the previous measurements:
+the contamination existed, but it had not distorted the published figures, it
+only threatened those to come.
 
-Un seul relevé change, et c'est normal : le nombre de cadres physiques libres
-passe de 30 887 à 30 939, parce que chaque expérience démarre maintenant un
-noyau qui n'a pas encore consommé de cadres pour les autres.
+Only one record changes, and that is normal: the number of free physical frames
+goes from 30,887 to 30,939, because each experiment now boots a kernel that has
+not yet consumed frames for the others.
 
-### 8.2 Lancer une seule expérience
+### 8.2 Running a single experiment
 
 ```
 cargo test --test experiment_2
@@ -387,19 +376,18 @@ cargo test --test experiment_2
 
 ---
 
-## 9. Preuve d'exécution complète
+## 9. Evidence of a complete run
 
-La suite entière, **14 tests**, telle qu'elle s'affiche en lançant `cargo test` :
+The whole suite, **14 tests**, as it appears when running `cargo test`:
 
-![Suite complète, 14 tests](images/suite-complete-14-tests.png)
+![Complete suite, 14 tests](images/suite-complete-14-tests.png)
 
-La sortie brute des trois exécutions est conservée dans
-`logs/exp3-exp4-exp5-runs.log`.
+The raw output of the three runs is kept in `logs/exp3-exp4-exp5-runs.log`.
 
-> Les images ci-dessus sont le rendu fidèle de cette sortie console, mise en
-> forme pour la lisibilité. Le fichier de log en est la source.
+> The images above are a faithful rendering of this console output, formatted
+> for readability. The log file is their source.
 
-### Reproduire ces mesures
+### Reproducing these measurements
 
 ```
 cd POC/ferrum_Poc_adaptative_sheduller
@@ -408,43 +396,43 @@ cargo test
 
 ---
 
-## 10. Bilan des cinq expériences
+## 10. Summary of the five experiments
 
-| Expérience | Verdict | Chiffre de référence |
+| Experiment | Verdict | Reference figure |
 |---|---|---|
-| 1, séquence de 10 000 opérations | correct | 0 erreur |
-| 2, allocations longues contre courtes | **défaillant** | 99 itérations sur 10 000 |
-| 3, épuisement et reprise | correct sous condition | 100 blocs, reprise complète |
-| 4, cycle de pages | correct avec un coût fixe | 0 perdu, 3 cadres par plage |
-| 5, sous interruptions | correct, faiblement sollicité | 0 corruption, 8 interruptions |
+| 1, sequence of 10,000 operations | correct | 0 errors |
+| 2, long-lived versus short-lived allocations | **failing** | 99 iterations out of 10,000 |
+| 3, exhaustion and recovery | correct, with a condition | 100 blocks, complete recovery |
+| 4, page cycle | correct, with a fixed cost | 0 lost, 3 frames per range |
+| 5, under interrupts | correct, lightly exercised | 0 corruption, 8 interrupts |
 
-**Le protocole est terminé.** Les mesures « avant » sont établies, et une seule
-expérience échoue : la deuxième. C'est elle qui définit le travail
-d'optimisation.
+**The protocol is complete.** The "before" measurements are established, and only
+one experiment fails: the second. It is the one that defines the optimization
+work.
 
-**Prochaines étapes :**
+**Next steps:**
 
-| Étape | Contenu |
+| Step | Content |
 |---|---|
-| Cycle d'optimisation 1 | Une seule modification de l'allocateur, puis nouvelles mesures sur les cinq expériences |
-| Cycle d'optimisation 2 | Idem, en repartant des mesures du cycle 1 |
+| Optimization cycle 1 | A single change to the allocator, then new measurements on the five experiments |
+| Optimization cycle 2 | Same, starting again from the measurements of cycle 1 |
 
-**Piste pour le premier cycle, à confirmer par la mesure :** remplacer
-l'allocateur à pointeur par une liste chaînée de blocs libres. L'objectif chiffré
-est double : faire passer l'expérience 2 de 99 à 10 000 itérations, **sans**
-dégrader les expériences 1, 3, 4 et 5. La capacité de 100 blocs mesurée par
-l'expérience 3 baissera, puisque les métadonnées occupent de la place : cette
-baisse devra être mesurée et assumée plutôt que découverte après coup.
+**Lead for the first cycle, to be confirmed by measurement:** replace the
+pointer allocator with a linked list of free blocks. The quantified goal is
+twofold: bring experiment 2 from 99 to 10,000 iterations, **without** degrading
+experiments 1, 3, 4 and 5. The capacity of 100 blocks measured by experiment 3
+will drop, since metadata takes up space: this drop will have to be measured and
+accepted rather than discovered after the fact.
 
 ---
 
-## Annexe : défauts découverts en construisant ces expériences
+## Appendix: defects discovered while building these experiments
 
-| Défaut | Conséquence | État |
+| Defect | Consequence | Status |
 |---|---|---|
-| Liste de cadres récupérés allouée sur le tas | Empêchait définitivement la remise à zéro de l'allocateur, et faisait échouer les tests suivants | corrigé, remplacée par un tableau de taille fixe |
-| Compteur d'erreurs mélangeant corruption et refus d'allocation | Un manque de mémoire était signalé comme une corruption de données | corrigé, les deux compteurs sont séparés |
+| List of recovered frames allocated on the heap | Permanently prevented the allocator's reset, and made the following tests fail | fixed, replaced by a fixed-size array |
+| Error counter mixing corruption and allocation refusals | Running out of memory was reported as data corruption | fixed, the two counters are separate |
 
-Ces deux défauts étaient dans le harnais de tests, pas dans le noyau. Ils
-illustrent une règle simple : un test qui échoue doit toujours être compris
-avant d'être corrigé, car il mesure parfois un vrai problème du système.
+These two defects were in the test harness, not in the kernel. They illustrate a
+simple rule: a failing test must always be understood before it is fixed,
+because it sometimes measures a real problem in the system.

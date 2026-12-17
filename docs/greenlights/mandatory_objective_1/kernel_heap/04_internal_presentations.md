@@ -1,52 +1,52 @@
-# 04 · Partage interne : présentations et ce qui a été réutilisé
+# 04 · Internal sharing: presentations and what was reused
 
-> **Objectif obligatoire 1**, livrable « Records of the internal presentations ».
-> Exigences : rituel en place **dès novembre**, au moins mensuel ; **6 présentations** enregistrées sur l'année ; **3 éléments** de la veille réellement utilisés dans le projet.
+> **Mandatory objective 1**, deliverable "Records of the internal presentations".
+> Requirements: ritual in place **from November**, at least monthly; **6 presentations** recorded over the year; **3 items** from the watch actually used in the project.
 >
-> Mots techniques : voir le [lexique](lexique.md).
+> Technical terms: see the [glossary](glossary.md).
 
-## 1. Rituel
+## 1. Ritual
 
-- **10 minutes « veille »** à chaque réunion d'équipe : chacun dit ce qu'il a lu dans le digest de la semaine (`02_dispositif_veille.md`).
-- **Une présentation de 15 minutes par mois**, avec 10 minutes de questions, **enregistrée** (enregistrement Discord ou OBS, ou au minimum ce compte rendu signé par les présents).
-- Le digest automatique du lundi arrive dans les issues GitHub « Veille du … » (et sur Discord si le webhook est configuré).
+- **10 "watch" minutes** at every team meeting: each member says what they read in the week's digest (`02_watch_setup.md`).
+- **One 15-minute presentation per month**, with 10 minutes of questions, **recorded** (Discord or OBS recording, or at the very least this report signed by those present).
+- The automatic Monday digest arrives in the "Veille du …" GitHub issues (and on Discord if the webhook is configured).
 
-## 2. Comptes rendus
+## 2. Reports
 
-**Aucune présentation n'a encore eu lieu au 12/11/2026.** Le tableau ci-dessous est le planning proposé ; une ligne ne passe en « faite » qu'avec la date réelle, les présents et le lien de l'enregistrement.
+**No presentation has taken place yet as of 12/11/2026.** The table below is the proposed schedule; a row only moves to "done" with the actual date, the attendees and the link to the recording.
 
-| # | Date | Présentateur | Sujet | Public | Enregistrement | Ce qu'on en a tiré | État |
+| # | Date | Presenter | Topic | Audience | Recording | What we got from it | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | novembre 2026 (avant le prochain suivi) | Elias | Allocateurs de tas : 99 → 10 000, liste chaînée contre blocs fixes, pourquoi B' a été écarté | équipe | — | — | **à faire** |
-| 2 | décembre 2026 | Rayan | Protocole de mesure mémoire et limites des tests sous QEMU | équipe | — | — | prévu |
-| 3 | janvier 2027 | Mathias | Architecture des OS Rust (Redox, Asterinas, Theseus) | équipe | — | — | prévu |
-| 4 | février 2027 | Benjamin | Migration `bootloader` 0.9 → 0.11 | équipe | — | — | prévu |
-| 5 | mars 2027 | à définir | sujet issu du digest | équipe | — | — | prévu |
-| 6 | avril 2027 | à définir | sujet issu du digest | équipe | — | — | prévu |
-| 7 | mai 2027 | à définir | bilan de la veille de l'année | équipe | — | — | prévu |
+| 1 | November 2026 (before the next follow-up) | Elias | Heap allocators: 99 → 10,000, linked list versus fixed blocks, why B' was dropped | team | — | — | **to do** |
+| 2 | December 2026 | Rayan | Memory measurement protocol and the limits of tests under QEMU | team | — | — | planned |
+| 3 | January 2027 | Mathias | Architecture of Rust OSes (Redox, Asterinas, Theseus) | team | — | — | planned |
+| 4 | February 2027 | Benjamin | `bootloader` 0.9 → 0.11 migration | team | — | — | planned |
+| 5 | March 2027 | to be decided | topic taken from the digest | team | — | — | planned |
+| 6 | April 2027 | to be decided | topic taken from the digest | team | — | — | planned |
+| 7 | May 2027 | to be decided | review of the year's watch | team | — | — | planned |
 
-Support prêt pour la présentation 1 : `06_prototype_decision.md` et `08_note_decision.md` (tableaux directement projetables).
+Material ready for presentation 1: `06_decision_prototype.md` and `08_decision_note.md` (tables that can be projected as is).
 
-Modèle de compte rendu :
+Report template:
 
 ```
-### Présentation n — AAAA-MM-JJ
-- Présentateur :
-- Présents :
-- Sujet et sources :
-- Enregistrement : <lien>
-- Questions posées :
-- Décision ou action qui en sort (avec responsable) :
+### Presentation n — YYYY-MM-DD
+- Presenter:
+- Attendees:
+- Topic and sources:
+- Recording: <link>
+- Questions asked:
+- Resulting decision or action (with owner):
 ```
 
-## 3. Ce qui, issu de la veille, est utilisé dans le projet
+## 3. What from the watch is used in the project
 
-Exigence : au moins 3. Chaque ligne renvoie à une entrée du journal (`03_journal_veille.md`).
+Requirement: at least 3. Each row refers to a log entry (`03_watch_log.md`).
 
-| # | Élément | Source d'origine | Ce que ça a changé | Où le voir |
+| # | Item | Original source | What it changed | Where to see it |
 |---|---|---|---|---|
-| 1 | Framework de test `no_std` sous QEMU (`isa-debug-exit`, sortie série) | blog phil-opp, *Testing* (entrée 1) | Les expériences mémoire sont des tests automatiques au lieu d'observations à l'écran | `POC/ferrum_Poc_adaptative_sheduller/src/testing.rs` |
-| 2 | Toolchain et `bootimage` épinglés | notes de version `bootimage`, `x86_64` (entrée 2) | Le build ne casse plus quand une nightly sort | `rust-toolchain.toml`, `test_environment.md` |
-| 3 | Design des blocs de taille fixe | blog phil-opp, *Allocator Designs* (entrée 6) | Candidat B du prototype de décision ; sa limite mesurée a mené à B' puis à la décision | `libs/ferrum_alloc/src/fixed_block.rs` |
-| 4 | Comparaison des OS Rust | docs Redox, Asterinas, Theseus, Tock, Hubris (entrée 5) | Architecture monolithique modulaire retenue | `docs/greenlights/Objectif obligatoire 2/` (branche `main`) |
-| 5 | Épinglage de la toolchain en CI | actions `dtolnay/rust-toolchain`, `Swatinem/rust-cache` (entrée 4) | Tests QEMU automatiques à chaque push | `.github/workflows/kernel-tests.yml` |
+| 1 | `no_std` test framework under QEMU (`isa-debug-exit`, serial output) | phil-opp blog, *Testing* (entry 1) | The memory experiments are automated tests instead of on-screen observations | `POC/ferrum_Poc_adaptative_sheduller/src/testing.rs` |
+| 2 | Pinned toolchain and `bootimage` | release notes of `bootimage`, `x86_64` (entry 2) | The build no longer breaks when a new nightly comes out | `rust-toolchain.toml`, `test_environment.md` |
+| 3 | Fixed-size block design | phil-opp blog, *Allocator Designs* (entry 6) | Candidate B of the decision prototype; its measured limit led to B' and then to the decision | `libs/ferrum_alloc/src/fixed_block.rs` |
+| 4 | Comparison of Rust OSes | Redox, Asterinas, Theseus, Tock, Hubris docs (entry 5) | Modular monolithic architecture chosen | `docs/greenlights/Objectif obligatoire 2/` (`main` branch) |
+| 5 | Pinning the toolchain in CI | actions `dtolnay/rust-toolchain`, `Swatinem/rust-cache` (entry 4) | Automatic QEMU tests on every push | `.github/workflows/kernel-tests.yml` |

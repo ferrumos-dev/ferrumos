@@ -1,99 +1,99 @@
-# Lexique · tas du noyau (objectif obligatoire 1)
+# Glossary · kernel heap (mandatory objective 1)
 
-Ce lexique explique les mots techniques utilisés dans les documents 01 à 10. Il vise un lecteur qui ne connaît ni Rust ni le fonctionnement interne d’un système d’exploitation. Chaque définition dit ce que le mot veut dire **pour FerrumOS**, sans chercher l’exhaustivité.
+This glossary explains the technical words used in documents 01 to 10. It is meant for a reader who knows neither Rust nor the internals of an operating system. Each definition says what the word means **for FerrumOS**, without trying to be exhaustive.
 
-[Retour au dossier](README.md)
+[Back to the folder](README.md)
 
-## Le système
+## The system
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| Noyau | Le cœur du système d’exploitation, qui gère la mémoire, le processeur et le matériel pour tous les autres programmes. Une erreur dans le noyau arrête toute la machine. |
-| Noyau monolithique | Noyau dans lequel tous les services (mémoire, pilotes, ordonnanceur) partagent le même espace. C’est rapide, mais une corruption touche tout le système. |
-| PoC | *Proof of Concept*, prototype qui montre qu’une idée fonctionne. Le noyau mesuré ici est celui du PoC d’ordonnancement. |
-| Ordonnanceur | La partie du noyau qui décide quelle tâche utilise le processeur, et pendant combien de temps. |
-| Changement de contexte | Le moment où le processeur passe réellement d’une tâche à une autre. Le PoC ne sait pas encore le faire, ce qui limite les tests de concurrence. |
-| Contention | Plusieurs traitements attendent le même verrou en même temps. |
-| Shell | L’interface en ligne de commande du système. |
-| Pilote | Le code qui fait fonctionner un périphérique (clavier, écran, port série). |
-| Interruption | Un signal du matériel (minuterie, clavier) qui interrompt le programme en cours pour exécuter un court traitement, le gestionnaire d’interruption. |
-| Verrou (verrou tournant) | Un mécanisme qui empêche deux traitements de modifier la même donnée en même temps. Un verrou tournant attend en boucle qu’il se libère, ce qui bloque tout s’il ne se libère jamais. |
-| Page, cadre, mappage | La mémoire est découpée en pages de 4 Kio. Un cadre est une page de mémoire physique. Mapper, c’est associer une adresse utilisée par le programme à un cadre réel. |
-| Panique | Arrêt volontaire du noyau quand il rencontre une situation qu’il ne sait pas gérer. |
+| Kernel | The core of the operating system, which manages memory, the processor and the hardware for all the other programs. An error in the kernel stops the whole machine. |
+| Monolithic kernel | A kernel in which all the services (memory, drivers, scheduler) share the same space. It is fast, but a corruption affects the whole system. |
+| PoC | *Proof of Concept*, a prototype that shows an idea works. The kernel measured here is the one from the scheduling PoC. |
+| Scheduler | The part of the kernel that decides which task uses the processor, and for how long. |
+| Context switch | The moment the processor actually moves from one task to another. The PoC cannot do this yet, which limits the concurrency tests. |
+| Contention | Several pieces of work waiting for the same lock at the same time. |
+| Shell | The system's command-line interface. |
+| Driver | The code that operates a device (keyboard, screen, serial port). |
+| Interrupt | A signal from the hardware (timer, keyboard) that interrupts the running program to run a short piece of code, the interrupt handler. |
+| Lock (spinlock) | A mechanism that prevents two pieces of work from modifying the same data at the same time. A spinlock waits in a loop for the lock to be released, which blocks everything if it is never released. |
+| Page, frame, mapping | Memory is divided into 4 KiB pages. A frame is a page of physical memory. Mapping means associating an address used by the program with a real frame. |
+| Panic | A deliberate stop of the kernel when it meets a situation it cannot handle. |
 
-## La mémoire et les allocateurs
+## Memory and allocators
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| Tas | La réserve de mémoire où le noyau prend de la place quand il en a besoin, puis la rend. Dans FerrumOS, elle fait 100 Kio. |
-| Allocation, libération | Prendre un morceau du tas (allocation) puis le rendre (libération). |
-| Allocateur | Le code qui décide quel morceau du tas donner à chaque demande, et qui récupère les morceaux rendus. C’est lui que ce dossier remplace. |
-| Bloc | Un morceau de mémoire donné par l’allocateur. Un bloc *vivant* est un bloc pris et pas encore rendu. |
-| o, Kio | Octet, et kibioctet (1 Kio = 1 024 octets). |
-| Allocateur à pointeur (bump) | L’allocateur d’origine. Il avance un curseur à chaque demande et ne revient au début que lorsque **tout** a été rendu. Il est très rapide mais ne réutilise jamais la mémoire rendue une à une. |
-| Liste chaînée (candidat A) | Allocateur qui tient la liste des zones libres, rangées par adresse. C’est la solution retenue. |
-| Trou | Une zone libre du tas, dans la liste chaînée. |
-| Premier ajustement | Règle de choix : servir une demande avec la première zone libre assez grande. |
-| Fusion | Quand un bloc rendu touche une zone libre, les deux sont réunis en une seule zone plus grande. C’est ce qui évite l’émiettement du tas. |
-| Blocs de taille fixe, classe (candidats B et B′) | Allocateur qui range les demandes par tailles standard (16, 32, 64… 2 048 o), comme des cases de tailles différentes. Chaque taille est une classe. |
-| Récupération (*reclaim*, B′) | Ajout fait à B : quand la mémoire manque, les cases vides de toutes les classes sont rendues et réunies, puis la demande est retentée. |
-| TLSF, buddy, slab | Trois autres familles d’allocateurs étudiées dans l’état de l’art. TLSF vise un temps constant, buddy découpe la mémoire en puissances de deux, slab garde des réserves par type d’objet. |
-| Alignement | Certaines données doivent commencer à une adresse multiple de 8, 16 ou 64. L’allocateur doit le respecter sans perdre de place. |
-| Métadonnées, en-tête | Les informations que l’allocateur garde pour s’organiser. Un en-tête placé devant chaque bloc coûte de la place. Les candidats A et B rangent leurs informations dans la mémoire libre, donc ne coûtent rien. |
-| Fragmentation, ‰ | La mémoire libre est éparpillée en petits morceaux : il peut rester assez de place au total, mais pas d’un seul tenant. Elle est mesurée en pour mille (‰). 0 ‰ signifie que toute la mémoire libre est d’un seul morceau. |
-| Granularité | La plus petite quantité distribuée. Avec une granularité de 16 o, une demande de 8 octets en reçoit 16. |
-| Épuisement | Le tas ne peut plus servir une demande. |
-| Double libération | Rendre deux fois le même bloc, une erreur de programmation. La liste chaînée la détecte et la refuse. |
+| Heap | The memory reserve where the kernel takes space when it needs it, then gives it back. In FerrumOS it is 100 KiB. |
+| Allocation, free | Taking a piece of the heap (allocation), then giving it back (free). |
+| Allocator | The code that decides which piece of the heap to give to each request, and that takes back the returned pieces. It is what this folder replaces. |
+| Block | A piece of memory handed out by the allocator. A *live* block is one that has been taken and not yet given back. |
+| B, KiB | Byte, and kibibyte (1 KiB = 1,024 bytes). The French documents write these as o and Kio. |
+| Pointer allocator (bump) | The original allocator. It moves a cursor forward at each request and only goes back to the start once **everything** has been given back. It is very fast but never reuses memory returned piece by piece. |
+| Linked list (candidate A) | An allocator that keeps the list of free areas, sorted by address. It is the chosen solution. |
+| Hole | A free area of the heap, in the linked list. |
+| First fit | Selection rule: serve a request with the first free area that is large enough. |
+| Coalescing | When a returned block touches a free area, the two are merged into a single larger area. This is what prevents the heap from crumbling into pieces. |
+| Fixed-size blocks, size class (candidates B and B′) | An allocator that sorts requests into standard sizes (16, 32, 64… 2,048 B), like boxes of different sizes. Each size is a class. |
+| Reclaim (B′) | An addition made to B: when memory runs out, the empty boxes of all classes are given back and merged, then the request is retried. |
+| TLSF, buddy, slab | Three other allocator families studied in the state of the art. TLSF aims for constant time, buddy splits memory into powers of two, slab keeps reserves per object type. |
+| Alignment | Some data must start at an address that is a multiple of 8, 16 or 64. The allocator must respect this without wasting space. |
+| Metadata, header | The information the allocator keeps to organize itself. A header placed in front of each block costs space. Candidates A and B store their information inside the free memory, so it costs nothing. |
+| Fragmentation, ‰ | Free memory is scattered in small pieces: there may be enough space in total, but not in one piece. It is measured per mille (‰). 0 ‰ means all the free memory is in a single piece. |
+| Granularity | The smallest amount handed out. With a granularity of 16 B, a request for 8 bytes receives 16. |
+| Exhaustion | The heap can no longer serve a request. |
+| Double free | Giving the same block back twice, a programming error. The linked list detects it and refuses it. |
 
-## Mesures et tests
+## Measurements and tests
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| QEMU | Un logiciel qui simule un ordinateur complet. Le noyau y démarre et y est testé comme sur une vraie machine. |
-| Banc hôte, banc noyau | Deux façons de mesurer avec les mêmes scénarios. Le banc hôte lance les allocateurs comme un programme ordinaire sur le PC, ce qui donne des temps précis. Le banc noyau les fait tourner dans le vrai noyau, sous QEMU. |
-| Image amorçable | Un fichier qui contient un noyau prêt à démarrer. Chaque expérience a la sienne, pour partir d’un tas neuf. |
-| Harnais de test | Le code qui lance les tests dans le noyau, affiche leurs résultats et indique à QEMU si tout a réussi. |
-| Graine | Le nombre de départ d’une suite pseudo-aléatoire. La même graine redonne exactement la même suite de demandes, ce qui rend les mesures rejouables. |
-| Grandeur déterministe | Une mesure qui donne toujours le même résultat (nombre d’itérations, d’erreurs, d’octets). On juge d’abord sur elles, car les temps varient. |
-| ns, µs, cycles | Nanoseconde (milliardième de seconde), microseconde (millionième). Les cycles comptent les tops d’horloge du processeur simulé ; sous QEMU ils varient de 15 à 20 %. |
-| p50, p99 | Médiane, et valeur sous laquelle se trouvent 99 % des mesures. Le p99 décrit les cas lents, pas la moyenne. |
-| Pire cas | L’opération la plus lente observée. Pour un noyau, c’est souvent plus important que la moyenne. |
-| O(1), O(n), O(n²) | La façon dont le coût grandit avec la taille du problème : constant, proportionnel, ou proportionnel au carré (un problème deux fois plus gros coûte quatre fois plus). |
-| Baseline | Les valeurs de référence enregistrées. Une mesure qui en sort fait échouer la vérification automatique. |
-| Régression | Un retour en arrière involontaire : quelque chose qui marchait ne marche plus. |
-| `RECORD` | La ligne de résultat que chaque expérience écrit, que les scripts lisent pour comparer les mesures. |
+| QEMU | Software that simulates a complete computer. The kernel boots and is tested in it as on a real machine. |
+| Host benchmark, kernel benchmark | Two ways of measuring with the same scenarios. The host benchmark runs the allocators as an ordinary program on the PC, which gives precise timings. The kernel benchmark runs them in the real kernel, under QEMU. |
+| Bootable image | A file containing a kernel ready to boot. Each experiment has its own, so that it starts from a fresh heap. |
+| Test harness | The code that runs the tests in the kernel, prints their results and tells QEMU whether everything passed. |
+| Seed | The starting number of a pseudo-random sequence. The same seed gives exactly the same sequence of requests again, which makes the measurements replayable. |
+| Deterministic value | A measurement that always gives the same result (number of iterations, errors, bytes). These are judged first, because timings vary. |
+| ns, µs, cycles | Nanosecond (billionth of a second), microsecond (millionth). Cycles count the clock ticks of the simulated processor; under QEMU they vary by 15 to 20%. |
+| p50, p99 | Median, and the value below which 99% of the measurements fall. The p99 describes the slow cases, not the average. |
+| Worst case | The slowest operation observed. For a kernel, it often matters more than the average. |
+| O(1), O(n), O(n²) | How the cost grows with the size of the problem: constant, proportional, or proportional to the square (a problem twice as big costs four times as much). |
+| Baseline | The recorded reference values. A measurement that falls outside them makes the automatic check fail. |
+| Regression | An unintended step backward: something that worked no longer works. |
+| `RECORD` | The result line each experiment writes, which the scripts read to compare the measurements. |
 
-## Rust et outils de développement
+## Rust and development tools
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| Rust | Le langage de programmation de FerrumOS, conçu pour éviter les erreurs de mémoire. |
-| `no_std` | Code Rust écrit sans la bibliothèque standard, parce qu’il n’y a pas de système d’exploitation en dessous. C’est le cas du noyau et de l’allocateur. |
-| Crate | Une bibliothèque Rust. `ferrum_alloc` est la nôtre. `linked_list_allocator`, `talc` et `rlsf` sont des crates publiques étudiées. |
-| `unsafe` | Partie du code où Rust ne peut pas vérifier lui-même la sécurité de la mémoire. Chaque bloc porte un commentaire `SAFETY` qui explique pourquoi il est correct. |
-| `GlobalAlloc`, `Layout` | L’interface que Rust impose à tout allocateur, et la description d’une demande (taille et alignement). |
-| `Box`, `Vec`, `String` | Les structures de Rust qui prennent de la mémoire dans le tas : une valeur, une liste, un texte. |
-| Feature Cargo | Une option de compilation. Elle permet de choisir l’allocateur du noyau, dont l’ancien pour rejouer le « avant ». |
-| Nightly, toolchain | La toolchain est l’ensemble des outils qui compilent le code. Nightly désigne la version expérimentale de Rust dont le noyau a besoin ; elle est figée à une date pour que tout le monde obtienne le même résultat. |
-| Release | Compilation optimisée, celle qui sert à mesurer les temps. |
-| CI | Intégration continue : à chaque modification, GitHub compile, teste et mesure automatiquement le projet. |
-| Commit, PR, merge, issue | Un commit enregistre une modification. Une PR (*pull request*) propose de l’intégrer et permet de la relire. Le merge l’intègre à la branche principale. Une issue est un ticket de suivi. |
-| ADR | *Architecture Decision Record* : une entrée du registre des décisions techniques. |
+| Rust | FerrumOS's programming language, designed to avoid memory errors. |
+| `no_std` | Rust code written without the standard library, because there is no operating system underneath. This is the case for the kernel and the allocator. |
+| Crate | A Rust library. `ferrum_alloc` is ours. `linked_list_allocator`, `talc` and `rlsf` are public crates we studied. |
+| `unsafe` | Part of the code where Rust cannot check memory safety by itself. Each block carries a `SAFETY` comment explaining why it is correct. |
+| `GlobalAlloc`, `Layout` | The interface Rust requires from every allocator, and the description of a request (size and alignment). |
+| `Box`, `Vec`, `String` | The Rust structures that take memory from the heap: a value, a list, a text. |
+| Cargo feature | A build option. It lets you choose the kernel's allocator, including the old one to replay the "before". |
+| Nightly, toolchain | The toolchain is the set of tools that compile the code. Nightly is the experimental version of Rust the kernel needs; it is pinned to a date so that everyone gets the same result. |
+| Release | Optimized build, the one used to measure timings. |
+| CI | Continuous integration: on every change, GitHub automatically builds, tests and measures the project. |
+| Commit, PR, merge, issue | A commit records a change. A PR (*pull request*) proposes to integrate it and allows it to be reviewed. The merge integrates it into the main branch. An issue is a tracking ticket. |
+| ADR | *Architecture Decision Record*: an entry in the register of technical decisions. |
 
-## Veille
+## Research watch
 
-| Terme | En clair |
+| Term | In plain words |
 | --- | --- |
-| Veille | Le suivi organisé de ce qui se publie sur notre sujet : nouvelles versions, articles, discussions. |
-| Digest | Le résumé hebdomadaire des nouveautés repérées automatiquement dans les sources suivies. |
-| RSS | Un format de flux qui permet de recevoir automatiquement les nouveaux articles d’un site. |
-| Webhook | Une adresse qui permet à un programme de poster automatiquement un message, ici dans le salon Discord de l’équipe. |
+| Research watch | The organized tracking of what is published on our subject: new releases, articles, discussions. |
+| Digest | The weekly summary of the news automatically spotted in the tracked sources. |
+| RSS | A feed format that lets you automatically receive a site's new articles. |
+| Webhook | An address that lets a program post a message automatically, here in the team's Discord channel. |
 
-## Repères propres au dossier
+## Landmarks specific to this folder
 
-| Repère | Sens |
+| Landmark | Meaning |
 | --- | --- |
-| C1 à C7 | Les sept critères de réussite fixés dans la note 01 avant toute mesure des solutions. |
-| exp1 à exp6 | Les six expériences mémoire. exp1 : suite de 10 000 demandes variées. exp2 : la mémoire rendue est-elle réutilisée ? exp3 : remplir, tout rendre, recommencer. exp4 : cycles de pages. exp5 : sous interruptions. exp6 : changement de profil, des petits blocs puis des gros. |
-| `long_run` | Scénario du banc hôte : 100 000 demandes sans jamais tout rendre, pour imiter un noyau qui tourne longtemps. |
-| A, B, B′, X | Les candidats comparés : A liste chaînée, B blocs de taille fixe, B′ blocs fixes avec récupération, X TLSF pour l’exploration. |
+| C1 to C7 | The seven success criteria set in note 01 before any measurement of the solutions. |
+| exp1 to exp6 | The six memory experiments. exp1: a sequence of 10,000 varied requests. exp2: is returned memory reused? exp3: fill, give everything back, start again. exp4: page cycles. exp5: under interrupts. exp6: profile change, small blocks then large ones. |
+| `long_run` | Host benchmark scenario: 100,000 requests without ever giving everything back, to imitate a kernel that runs for a long time. |
+| A, B, B′, X | The compared candidates: A linked list, B fixed-size blocks, B′ fixed blocks with reclaim, X TLSF for exploration. |

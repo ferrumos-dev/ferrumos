@@ -1,8 +1,8 @@
-## Tests noyau QEMU — `c88bde4`
+## QEMU kernel tests — `c88bde4`
 
-> Révision : commit `c88bde4`, sans modification (bump d’origine, ancienne baseline). Cible : images de test x86_64 du PoC d’ordonnancement sous QEMU 10.2.1, allocateur `heap-bump`. Date : 2026-11-12. Environnement : [`test_environment.md`](../../../../../../POC/ferrum_Poc_adaptative_sheduller/test_environment.md).
+> Revision: commit `c88bde4`, unmodified (original bump, old baseline). Target: x86_64 test images of the scheduling PoC under QEMU 10.2.1, allocator `heap-bump`. Date: 2026-11-12. Environment: [`test_environment.md`](../../../../../../POC/ferrum_Poc_adaptative_sheduller/test_environment.md).
 
-| Image de test | Statut | Tests |
+| Test image | Status | Tests |
 |---|---|---|
 | `lib` | ✅ passed | 9/9 |
 | `experiment_1` | ✅ passed | — |
@@ -11,7 +11,7 @@
 | `experiment_4` | ✅ passed | — |
 | `experiment_5` | ✅ passed | — |
 
-| Mesure | Règle (baseline) | Précédent | Actuel | Écart | Statut |
+| Measurement | Rule (baseline) | Previous | Current | Difference | Status |
 |---|---|---|---|---|---|
 | `exp1_alloc_free_sequence.iterations` | >= 10000 |  | 10000 |  | ✅ |
 | `exp1_alloc_free_sequence.errors` | <= 0 |  | 0 |  | ✅ |
@@ -30,9 +30,9 @@
 | `exp5_under_interrupts.used_after` | <= 0 |  | 0 |  | ✅ |
 | `box_alloc_64B.errors` | <= 0 |  | 0 |  | ✅ |
 
-<details><summary>Cycles (indicatif, ±20 % sous QEMU, jamais bloquant)</summary>
+<details><summary>Cycles (indicative, ±20% under QEMU, never blocking)</summary>
 
-| Mesure | Précédent | Actuel | Écart |
+| Measurement | Previous | Current | Difference |
 |---|---|---|---|
 | `box_alloc_64B.cycles` |  | 132582 |  |
 | `exp1_alloc_free_sequence.cycles` |  | 577126830 |  |
@@ -43,6 +43,6 @@
 
 </details>
 
-Aucun run précédent disponible pour la comparaison.
+No previous run available for comparison.
 
-**✅ Aucune régression par rapport à la baseline.**
+**✅ No regression against the baseline.**

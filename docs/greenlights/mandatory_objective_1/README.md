@@ -1,7 +1,7 @@
-# Objectif obligatoire 1
+# Mandatory objective 1
 
-[Ordonnanceur à priorités](./ordonnancement_a_priorites.md) · [PDF](./ordonnancement_a_priorites.pdf) · cadrage, trois approches, proposition et scénarios d’acceptation.
+[Priority scheduler](./priority_scheduling.md) · [PDF (French)](./ordonnancement_a_priorites.pdf) · framing, three approaches, proposal and acceptance scenarios.
 
-[Tas du noyau](./tas_noyau/README.md) · problème difficile du tas (99 → 10 000 itérations), veille, état de l’art, prototypes de décision et d’exploration, note de décision et preuve d’intégration. [Comptes rendus des expériences 1 à 5](./tas_noyau/experiences/) pour les mesures de référence.
+[Kernel heap](./kernel_heap/README.md) · the heap hard problem (99 → 10,000 iterations), research watch, state of the art, decision and exploration prototypes, decision note and integration evidence. [Reports of experiments 1 to 5](./kernel_heap/experiments/) for the baseline measurements.
 
-[Retour à l’index Greenlight](../README.md)
+[Back to the Greenlight index](../README.md)
