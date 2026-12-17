@@ -17,6 +17,7 @@ import time
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
+KERNEL = ROOT / "target" / "x86_64-unknown-none" / "debug" / "ferrumos"
 BOOT = ROOT / "target" / "boot"
 IMAGE = BOOT / "ferrumos-bios.img"
 RESULTS = BOOT / "results"
@@ -48,6 +49,15 @@ def build_environment() -> dict[str, str]:
     return environment
 
 
+def kernel_build_command() -> list[str]:
+    """Build the same bare-metal ELF for both the BIOS and UEFI paths."""
+    return [
+        "cargo", f"+{toolchain(ROOT)}", "build", "--locked", "--bin", "ferrumos",
+        "--features", "baremetal", "--target", "x86_64-unknown-none",
+        "--target-dir", str(ROOT / "target"),
+    ]
+
+
 def build_image() -> Path:
     """Rebuild the kernel and publish an image only if both build steps succeed."""
     BOOT.mkdir(parents=True, exist_ok=True)
@@ -56,17 +66,13 @@ def build_image() -> Path:
     temporary.unlink(missing_ok=True)
     environment = build_environment()
     helper = ROOT / "tools" / "image-builder"
-    stable = toolchain(ROOT)
     nightly = toolchain(helper)
-    kernel = ROOT / "target" / "x86_64-unknown-none" / "debug" / "ferrumos"
     log_path = BOOT / "build.log"
     commands = [
-        (ROOT, ["cargo", f"+{stable}", "build", "--locked", "--bin", "ferrumos",
-                "--features", "baremetal", "--target", "x86_64-unknown-none",
-                "--target-dir", str(ROOT / "target")]),
+        (ROOT, kernel_build_command()),
         (helper, ["cargo", f"+{nightly}", "run", "--locked",
                   "--target-dir", str(ROOT / "target" / "image-builder"), "--",
-                  str(kernel), str(temporary)]),
+                  str(KERNEL), str(temporary)]),
     ]
     try:
         with log_path.open("w", encoding="utf-8") as log:

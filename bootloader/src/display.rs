@@ -1,6 +1,7 @@
 //! Render directly through GOP. Only one scaled glyph lives on the stack.
 
 use core::fmt::{self, Write};
+use ferrum_bootloader::kernel::LoadedKernel;
 use ferrum_bootloader::memory::Summary;
 use font8x8::{UnicodeFonts, BASIC_FONTS};
 use uefi::proto::console::gop::{BltOp, BltPixel, BltRegion, GraphicsOutput, PixelFormat};
@@ -107,7 +108,12 @@ impl Write for Line<'_, '_> {
     }
 }
 
-pub(super) fn render(gop: &mut GraphicsOutput, summary: &Summary, serial: bool) -> Result {
+pub(super) fn render(
+    gop: &mut GraphicsOutput,
+    summary: &Summary,
+    kernel: &LoadedKernel,
+    serial: bool,
+) -> Result {
     let mode = gop.current_mode_info();
     let (width, height) = mode.resolution();
     let scale = (width / (WIDTH + 16))
@@ -138,30 +144,40 @@ pub(super) fn render(gop: &mut GraphicsOutput, summary: &Summary, serial: bool) 
     )?;
     panel.fill(0, 22, WIDTH, 1, DIVIDER)?;
 
-    panel.text(0, 36, ACCENT, format_args!("UEFI / x86_64"))?;
+    panel.text(0, 34, ACCENT, format_args!("UEFI / x86_64"))?;
     let format = format_name(mode.pixel_format());
-    panel.row(53, "Display", format_args!("{width} x {height}  {format}"))?;
+    panel.row(48, "Display", format_args!("{width} x {height}  {format}"))?;
     let log_state = if serial { "Enabled" } else { "Unavailable" };
-    panel.row(68, "Serial log", format_args!("{log_state}"))?;
+    panel.row(60, "Serial log", format_args!("{log_state}"))?;
 
-    panel.text(0, 94, ACCENT, format_args!("MEMORY MAP"))?;
-    panel.row(111, "Regions", format_args!("{}", summary.regions))?;
+    panel.text(0, 80, ACCENT, format_args!("MEMORY MAP"))?;
+    panel.row(94, "Regions", format_args!("{}", summary.regions))?;
     panel.row(
-        126,
+        106,
         "Conventional",
         format_args!("{} KiB", summary.conventional_bytes / 1024),
     )?;
     panel.row(
-        141,
+        118,
         "Largest",
         format_args!("{} KiB", summary.largest_bytes / 1024),
     )?;
-    panel.fill(0, 164, WIDTH, 1, DIVIDER)?;
     panel.text(
         0,
-        176,
-        TEXT,
-        format_args!("Boot services active. No kernel loaded"),
+        138,
+        ACCENT,
+        format_args!("KERNEL.ELF / LOADED, NOT STARTED"),
     )?;
+    panel.row(
+        152,
+        "ELF64",
+        format_args!(
+            "{} segments, {} RELA",
+            kernel.segments(),
+            kernel.relocations()
+        ),
+    )?;
+    panel.row(164, "Entry", format_args!("{:#x}", kernel.entry()))?;
+    panel.fill(0, 182, WIDTH, 1, DIVIDER)?;
     panel.text(0, 192, ACCENT, format_args!("[Esc] Return to firmware"))
 }

@@ -42,7 +42,7 @@ The project is structured around **4 team members**, each responsible for a dedi
 **Integrated kernel in `src/`**
 
 - BIOS boot under QEMU from the root project, with a framebuffer text console and COM1 diagnostics
-- [FerrumBoot v0.1](./docs/uefi.md) runs independently under UEFI and reports graphics and memory information before any kernel is loaded
+- [FerrumBoot v0.2](./docs/uefi.md) loads the kernel ELF under UEFI, applies relative relocations and stops before execution
 - Polled PS/2 keyboard input using French AZERTY, editable UTF-8 lines, Backspace, Enter and Escape
 - Host driver tests and an automated QEMU check of boot, keyboard editing and a nonblank framebuffer
 
@@ -139,9 +139,9 @@ Follow the [QEMU setup and boot test](./docs/greenlights/objectif_complementaire
 ### FerrumBoot UEFI
 
 With the [UEFI target and OVMF installed](./docs/uefi.md), run
-`python scripts/uefi.py run` to inspect the graphics mode and memory map.
+`python scripts/uefi.py run` to inspect the loaded kernel, graphics mode and memory map.
 Press Esc to return to the firmware. Use `python scripts/uefi.py test` for the
-automated check. The BIOS command above remains the way to run the kernel.
+automated check of kernel bytes in guest RAM. The BIOS command above remains the way to run the kernel.
 
 ### Quality Checks
 

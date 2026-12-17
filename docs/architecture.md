@@ -139,9 +139,12 @@ Les fichiers générés vont dans `target/`, ignoré par Git.
 
 Le [chemin UEFI de FerrumBoot](./uefi.md) possède son propre projet Rust dans
 `bootloader/`. Il cible `x86_64-unknown-uefi` et utilise les protocoles du firmware.
-Sa V0.1 s'arrête avant le chargement du noyau. Elle laisse intacts l'ABI
-`BootInfo`, les pilotes de `src/drivers/` et l'initialisation dans `src/boot/`.
-`scripts/uefi.py` réutilise le client QMP et les contrôles série de `scripts/boot.py`.
+Sa V0.2 lit le noyau depuis le volume de démarrage dans `bootloader/src/volume.rs`.
+Le module `bootloader/src/kernel/` valide et charge l'ELF64, puis ajuste les
+adresses relatives. Le noyau reste en mémoire jusqu'au retour au firmware.
+Seul le chemin BIOS exécute le noyau avec l'ABI `BootInfo` et initialise les
+pilotes via `src/boot/`. Les deux scripts partagent la commande de compilation
+du noyau, le client QMP et les contrôles série de `scripts/boot.py`.
 
 Le [workflow du projet](../.github/workflows/kernel.yml) vérifie le formatage,
 la compilation, Clippy, la documentation, les tests portables et le démarrage

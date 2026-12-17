@@ -42,6 +42,15 @@ Consigner une décision au moment de sa validation. Pour chaque entrée, garder 
 - La V0.1 implémente la seconde option. [Vérifier](../../../uefi.md) l'écran, la carte mémoire et Échap sous OVMF, puis le démarrage du noyau et sa saisie sous BIOS. Conserver les deux rapports QEMU avec la révision.
 - Réexaminer ce choix avant de définir l'ABI du transfert, notamment les données mémoire et les besoins du framebuffer. Aucun contrat du noyau ne change en V0.1.
 
+### ADR-005 · Chargement de l'ELF du noyau par FerrumBoot
+
+- 2026-12-17 · Proposée pour la V0.2, suite de l'ADR-004.
+- Le noyau compilé pour `x86_64-unknown-none` est un ELF64 positionnable. Le choix porte sur le partage du binaire avec le BIOS, le placement en mémoire et les vérifications possibles avant son exécution.
+- Un binaire lié à une adresse fixe simplifierait le traitement des pointeurs. Il imposerait une configuration de liaison supplémentaire et la disponibilité de cette plage physique sur chaque VM.
+- La V0.2 conserve le même ELF pour les deux chemins. FerrumBoot réserve une zone alignée, y copie les segments et applique les corrections relatives. Il faut contrôler les plages, les permissions demandées et le profil de l'éditeur de liens. Le format accepté est décrit dans le [contrat ELF64](../../../uefi.md#contrat-de-chargement-elf64).
+- Les tests de `bootloader/src/kernel/` couvrent les entrées valides et invalides. Sous QEMU, `scripts/uefi.py` compare la RAM à l'image reconstruite sur l'hôte. Conserver le rapport, les empreintes et la révision avec la PR.
+- Réexaminer le placement et la durée de vie de l'image lors de la définition de l'espace virtuel du noyau. La copie résidente appartient actuellement au chargeur et reste libérable tant que les services UEFI sont actifs.
+
 ## Modèle d’entrée
 
 ```markdown

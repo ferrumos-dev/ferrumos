@@ -4,10 +4,14 @@
 #![no_main]
 #![forbid(unsafe_code)]
 
+extern crate alloc;
+
 mod diagnostics;
 mod display;
+mod volume;
 
 use diagnostics::Log;
+use ferrum_bootloader::kernel::{LoadError, LoadedKernel};
 use ferrum_bootloader::memory;
 use uefi::boot::{self, MemoryType};
 use uefi::mem::memory_map::{MemoryMap, MemoryMapMut};
@@ -64,6 +68,38 @@ fn run(log: &mut Log) -> Result<(), (&'static str, Status)> {
         display::format_name(mode.pixel_format())
     ));
 
+    let data = volume::read_kernel().map_err(|e| ("kernel-read", e.status()))?;
+    let kernel = LoadedKernel::load(&data).map_err(|reason| {
+        log.line(format_args!("FERRUMBOOT_ELF_ERROR reason={reason:?}"));
+        let status = match reason {
+            LoadError::Allocation => Status::OUT_OF_RESOURCES,
+            LoadError::Unsupported => Status::UNSUPPORTED,
+            _ => Status::LOAD_ERROR,
+        };
+        ("kernel-load", status)
+    })?;
+    log.line(format_args!(
+        "FERRUMBOOT_KERNEL file_bytes={} base={:#x} size={} entry={:#x} segments={} relocations={}",
+        data.len(),
+        kernel.base(),
+        kernel.image().len(),
+        kernel.entry(),
+        kernel.segments(),
+        kernel.relocations()
+    ));
+    // Discard the file, keeping only the relocated image in the memory snapshot.
+    drop(data);
+    let summary = inspect_memory(log)?;
+    display::render(&mut gop, &summary, &kernel, log.enabled())
+        .map_err(|e| ("display", e.status()))?;
+    log.line(format_args!("FERRUMBOOT_READY"));
+    let result = wait_for_escape().map_err(|e| ("input", e.status()));
+    // V0.2 deliberately returns the allocation to UEFI and never calls entry.
+    drop(kernel);
+    result
+}
+
+fn inspect_memory(log: &mut Log) -> Result<memory::Summary, (&'static str, Status)> {
     let mut map =
         boot::memory_map(MemoryType::LOADER_DATA).map_err(|e| ("memory-map", e.status()))?;
     if !map.is_sorted() {
@@ -83,9 +119,7 @@ fn run(log: &mut Log) -> Result<(), (&'static str, Status)> {
         "FERRUMBOOT_MAP regions={} conventional_bytes={} largest_bytes={}",
         summary.regions, summary.conventional_bytes, summary.largest_bytes
     ));
-    display::render(&mut gop, &summary, log.enabled()).map_err(|e| ("display", e.status()))?;
-    log.line(format_args!("FERRUMBOOT_READY"));
-    wait_for_escape().map_err(|e| ("input", e.status()))
+    Ok(summary)
 }
 
 fn wait_for_escape() -> uefi::Result {
