@@ -25,7 +25,9 @@
 //! - a line longer than [`MAX_LINE_LEN`] bytes is truncated: extra characters
 //!   are refused and the overflow is reported when the line is submitted;
 //! - a line with more than [`MAX_ARGS`] arguments is rejected;
-//! - control characters and non-ASCII characters are ignored.
+//! - control characters are ignored; accented and other non-ASCII
+//!   characters are kept, so an unknown command such as `helpé` is reported
+//!   rather than silently shortened.
 //!
 //! Errors returned by the console itself ([`core::fmt::Error`]) are propagated
 //! to the caller, who owns the output device.
@@ -153,7 +155,7 @@ impl<'a> Shell<'a> {
                 if self.line.overflowed() {
                     writeln!(
                         console,
-                        "error: line longer than {MAX_LINE_LEN} characters, ignored"
+                        "error: line longer than {MAX_LINE_LEN} bytes, ignored"
                     )?;
                 } else {
                     self.execute(self.line.as_str(), console)?;
@@ -166,18 +168,19 @@ impl<'a> Shell<'a> {
 
     /// Returns the line typed so far, before it is submitted.
     ///
-    /// Only printable ASCII is kept, so this is exactly what [`Shell::execute`]
-    /// receives when the line is submitted (unless it overflowed).
+    /// This is exactly what [`Shell::execute`] receives when the line is
+    /// submitted (unless it overflowed), accented characters included.
     pub fn line(&self) -> &str {
         self.line.as_str()
     }
 
     /// Erases the whole line being typed, one character at a time.
     ///
-    /// Used for keys such as Escape. The prompt stays on screen and the
-    /// overflow flag is reset.
+    /// Used for keys such as Escape. One [`Console::backspace`] is sent per
+    /// character, not per UTF-8 byte, so text before the line is kept. The
+    /// prompt stays on screen and the overflow flag is reset.
     pub fn cancel_line(&mut self, console: &mut dyn Console) -> fmt::Result {
-        for _ in 0..self.line.as_str().len() {
+        for _ in 0..self.line.char_count() {
             console.backspace()?;
         }
         self.line.clear();
@@ -352,6 +355,48 @@ mod tests {
         console.out.clear();
         type_line(&mut shell, &mut console, "version\n");
         assert!(console.out.contains(env!("CARGO_PKG_VERSION")));
+    }
+
+    #[test]
+    fn accented_characters_are_echoed_and_kept_in_the_line() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "éà");
+        assert_eq!(console.out, "éà");
+        assert_eq!(shell.line(), "éà");
+        shell.handle_char('\n', &mut console).unwrap();
+        assert!(console.out.contains("unknown command 'éà'"));
+    }
+
+    #[test]
+    fn trailing_accent_is_not_dropped_from_the_command() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "helpé\n");
+        assert!(console.out.contains("unknown command 'helpé'"));
+        assert!(!console.out.contains("Available commands"));
+    }
+
+    #[test]
+    fn backspace_after_accent_erases_the_accent_only() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "heé\x08lp");
+        assert_eq!(shell.line(), "help");
+        assert_eq!(console.out, "heé\x08 \x08lp");
+        shell.handle_char('\n', &mut console).unwrap();
+        assert!(console.out.contains("Available commands"));
+    }
+
+    #[test]
+    fn cancel_line_counts_characters_not_bytes() {
+        let mut shell = Shell::new();
+        let mut console = TestConsole::default();
+        type_line(&mut shell, &mut console, "éà€a");
+        console.out.clear();
+        shell.cancel_line(&mut console).unwrap();
+        assert_eq!(console.out, "\x08 \x08".repeat(4));
+        assert_eq!(shell.line(), "");
     }
 
     #[test]
