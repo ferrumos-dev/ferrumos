@@ -1,76 +1,78 @@
 # FerrumOS — Presentations Summary
 
 > Combined content from:
-> - **FerrumOS_EIP_Bloc1.pdf** — EIP Bloc 1 RNCP • Soutenance 2025–2026
+> - **FerrumOS_EIP_Bloc1.pdf** — EIP Block 1 RNCP • 2025–2026 defense
 > - **Présentation - FerrumOS.pdf** — General Project Presentation
+>
+> The original slides are in French; this summary is an English rendering of their content.
 
 ---
 
-## 1. Presentation Générale (Présentation - FerrumOS)
+## 1. General Presentation (Présentation - FerrumOS)
 
-### Auteurs
+### Authors
 - Rayan Benhabiles
 - Mathias Desgranges
 - Benjamin Ale
 
 ---
 
-### Qu'est-ce qu'un OS ?
-La couche logicielle essentielle entre le matériel et les applications. Un système d'exploitation (OS) est une couche logicielle qui gère le matériel, les processus et les ressources, facilitant ainsi l'interaction entre l'utilisateur et l'ordinateur.
+### What is an OS?
+The essential software layer between the hardware and the applications. An operating system (OS) is a software layer that manages the hardware, processes and resources, making interaction between the user and the computer easier.
 
-### Pourquoi partir de zéro ?
-Importance d'une approche innovante et libre.
+### Why start from scratch?
+The value of an innovative and free approach.
 
-- **Comprendre le fonctionnement interne** : En développant un système d'exploitation de zéro, nous pouvons analyser profondément les interactions internes entre le matériel et les logiciels.
-- **Éviter les contraintes héritées** : Créer un OS depuis le début permet d'éviter les limitations des systèmes existants, favorisant ainsi l'innovation et la flexibilité dans le développement.
+- **Understand the internals**: By developing an operating system from scratch, we can analyze in depth the internal interactions between hardware and software.
+- **Avoid inherited constraints**: Building an OS from the ground up avoids the limitations of existing systems, encouraging innovation and flexibility in development.
 
-### Pourquoi Rust ?
-Sécurité mémoire par ownership et borrowing dans le code. Rust offre une gestion de la mémoire sécurisée grâce à la propriété et l'emprunt, permettant d'éviter les erreurs courantes dans d'autres langages de programmation.
+### Why Rust?
+Memory safety through ownership and borrowing in the code. Rust offers safe memory management through ownership and borrowing, avoiding errors that are common in other programming languages.
 
-#### La croissance rapide de Rust dans l'industrie
-- **20%** de croissance annuelle
-- Rust connaît une adoption croissante en raison de sa sécurité et de sa fiabilité, attirant de plus en plus de développeurs chaque année.
+#### Rust's rapid growth in the industry
+- **20%** annual growth
+- Rust is seeing growing adoption thanks to its safety and reliability, attracting more and more developers every year.
 
-### Objectifs du projet
-Approche collaborative pour un développement efficace.
+### Project goals
+A collaborative approach for efficient development.
 
-- **Apprentissage collectif** : L'objectif principal est de favoriser l'apprentissage collectif, permettant aux membres de l'équipe de partager leurs connaissances et d'améliorer continuellement leurs compétences.
-- **Architecture modulaire** : Nous visons à créer une architecture modulaire qui facilite l'intégration et la mise à jour des composants, réduisant ainsi la complexité du développement et de la maintenance.
-- **Documentation rigoureuse** : Une documentation rigoureuse est essentielle pour assurer la clarté et la compréhension du projet, garantissant que chaque membre de l'équipe puisse suivre l'évolution et les décisions prises.
+- **Collective learning**: The main goal is to foster collective learning, so that team members share their knowledge and continuously improve their skills.
+- **Modular architecture**: We aim to build a modular architecture that makes integrating and updating components easier, reducing the complexity of development and maintenance.
+- **Rigorous documentation**: Rigorous documentation is essential for the clarity and understanding of the project, ensuring that every team member can follow its evolution and the decisions made.
 
-### Architecture Globale
+### Overall architecture
 
-| Niveau | Rôle |
-|--------|------|
-| **Programmes** | Applications utilisateur |
-| **Services** (pilotes/réseau) | Ajout progressif de fonctions (fichiers, réseau). Testé en VM et documenté. |
-| **Noyau FerrumOS** | Arbitre CPU, mémoire et événements. |
-| **Démarrage (boot)** | Initialisation matérielle |
+| Level | Role |
+|-------|------|
+| **Programs** | User applications |
+| **Services** (drivers/network) | Progressive addition of features (files, network). Tested in a VM and documented. |
+| **FerrumOS kernel** | Arbitrates CPU, memory and events. |
+| **Boot** | Hardware initialization |
 
-### Priorisation MoSCoW
+### MoSCoW prioritization
 
-| Priorité | Éléments |
-|----------|----------|
-| **Must Have** | Bootloader et noyau — cruciaux au démarrage et au fonctionnement de FerrumOS. |
-| **Should Have** | Journaux système — suivre les événements et erreurs, garantissant une meilleure gestion et débogage. |
+| Priority | Items |
+|----------|-------|
+| **Must Have** | Bootloader and kernel — crucial for FerrumOS to start and run. |
+| **Should Have** | System logs — track events and errors, for better management and debugging. |
 
-### Gestion mémoire
+### Memory management
 
-- **Paging x86_64** : Gestion efficace de la mémoire, garantissant l'isolation entre les processus et optimisant l'utilisation des ressources système.
-- **Allocateur personnalisé** : Conçu pour répondre aux besoins spécifiques de FerrumOS, améliorant la performance de la gestion de mémoire tout en minimisant les erreurs de mémoire.
+- **x86_64 paging**: Efficient memory management, ensuring isolation between processes and optimizing the use of system resources.
+- **Custom allocator**: Designed for FerrumOS's specific needs, improving memory management performance while minimizing memory errors.
 
-### Ordonnancement
+### Scheduling
 
-- **Round Robin** : Méthode d'ordonnancement simple qui permet de gérer efficacement les processus en leur attribuant un temps de traitement égal.
-- **Scheduler adaptatif** : Ajuste dynamiquement la priorité des tâches en fonction de leur comportement, optimisant ainsi l'utilisation des ressources et réduisant la latence.
+- **Round Robin**: A simple scheduling method that manages processes efficiently by giving each of them an equal processing time.
+- **Adaptive scheduler**: Dynamically adjusts task priority based on their behavior, optimizing resource usage and reducing latency.
 
-### Roadmap — 3 Phases
+### Roadmap — 3 phases
 
 | Phase | Description |
 |-------|-------------|
-| **Fondations** | Développement des bases du système FerrumOS. |
-| **Noyau** | Création d'un noyau fonctionnel et performant. |
-| **Maturité** | Stabilisation et ajout de fonctionnalités avancées. |
+| **Foundations** | Building the basics of the FerrumOS system. |
+| **Kernel** | Creating a working, efficient kernel. |
+| **Maturity** | Stabilization and addition of advanced features. |
 
 ### Sources
 - wiki.osdev.org
@@ -80,280 +82,280 @@ Approche collaborative pour un développement efficace.
 
 ---
 
-## 2. EIP — Bloc 1 RNCP • Soutenance 2025–2026
+## 2. EIP — Block 1 RNCP • 2025–2026 defense
 
-### Présentation du PoC
+### PoC presentation
 
-**FerrumOS** — Un système d'exploitation pédagogique écrit en Rust.
+**FerrumOS** — An educational operating system written in Rust.
 
-| Composant | Description |
+| Component | Description |
 |-----------|-------------|
-| Bootloader x86_64 | Démarrage du système |
-| Paging mémoire | Gestion mémoire paginée |
-| Shell CLI interactif | Interface en ligne de commande |
-| OS Kernel | Noyau pédagogique |
-| Gestion interruptions | IDT et handlers |
-| Allocateur Bump | Allocation mémoire simplifiée |
+| x86_64 bootloader | System boot |
+| Memory paging | Paged memory management |
+| Interactive CLI shell | Command-line interface |
+| OS kernel | Educational kernel |
+| Interrupt handling | IDT and handlers |
+| Bump allocator | Simplified memory allocation |
 
 ---
 
-### Bloc 1 — RNCP — Structure de la présentation
+### Block 1 — RNCP — Structure of the presentation
 
-#### A1 — Identification du besoin client
-- B1-C01.1 Analyse des besoins clients
-- B1-C01.2 Analyse des besoins – accessibilité
-- B1-C02-1 Compte-rendu d'audit
-- B1-C02-2 Approche méthodologique de l'audit
+#### A1 — Identifying the client's need
+- B1-C01.1 Client needs analysis
+- B1-C01.2 Needs analysis – accessibility
+- B1-C02-1 Audit report
+- B1-C02-2 Audit methodology
 
-#### A2 — Traduction technique du besoin
-- B1-C03-1 Documentation des spécifications
-- B1-C03-2 Spécifications – accessibilité
-- B1-C03-3 Documents accessibilité
-- B1-C04-1 Analyse financière
-- B1-C04-2 Analyse financière – benchmarks
-- B1-C05-1 Étude prospective
-- B1-C05-2 Vulgarisation prospective
+#### A2 — Technical translation of the need
+- B1-C03-1 Specification documentation
+- B1-C03-2 Specifications – accessibility
+- B1-C03-3 Accessibility documents
+- B1-C04-1 Financial analysis
+- B1-C04-2 Financial analysis – benchmarks
+- B1-C05-1 Forward-looking study
+- B1-C05-2 Forward-looking study, plain-language version
 
 ---
 
-### A1 — IDENTIFICATION DU BESOIN CLIENT
+### A1 — IDENTIFYING THE CLIENT'S NEED
 
-#### B1-C01.1 — Analyse des besoins clients
-Recenser les besoins en observant et en échangeant avec les parties prenantes.
+#### B1-C01.1 — Client needs analysis
+Identify the needs by observing and talking with the stakeholders.
 
-##### Parties prenantes identifiées
-- Étudiants en systèmes
-- Développeurs bas niveau expérimentés
-- Enseignants & évaluateurs (pédagogie, rigueur)
+##### Identified stakeholders
+- Systems students
+- Experienced low-level developers
+- Teachers & evaluators (pedagogy, rigor)
 
-##### Priorisation MoSCoW
+##### MoSCoW prioritization
 
-| Niveau | Éléments |
-|--------|----------|
+| Level | Items |
+|-------|-------|
 | **Must Have** | Bootloader · Kernel · Paging · IDT · Shell |
-| **Should Have** | Logs système · Multitâche avancé |
-| **Could Have** | Système de fichiers simple |
-| **Won't Have** | Interface graphique · Multi-utilisateur |
+| **Should Have** | System logs · Advanced multitasking |
+| **Could Have** | Simple file system |
+| **Won't Have** | Graphical interface · Multi-user |
 
-##### 🎯 MVP validé
-- Boot stable reproductible sous QEMU
-- Initialisation mémoire sans erreur critique
-- Interruptions matérielles opérationnelles
-- Shell CLI avec commandes help / version / mem
-
----
-
-#### B1-C01.2 — Analyse des besoins — Accessibilité
-Prise en compte des normes pour les personnes en situation de handicap.
-
-##### Accessibilité numérique dans un projet OS
-Contexte spécifique : FerrumOS est un OS pédagogique — son interface est exclusivement CLI (shell texte). L'accessibilité s'évalue donc sur les outils, la documentation et la lisibilité du code, non sur une interface graphique.
-
-##### Interface CLI inclusive
-- Texte pur : compatible avec lecteurs d'écran
-- Pas de dépendance à la souris ou aux couleurs
-- Sortie VGA lisible avec polices à fort contraste
-
-##### Documentation accessible
-- Code commenté en anglais clair
-- README structuré avec titres hiérarchiques
-- Schémas ASCII inclus dans les dossiers
-
-##### Rust et accessibilité logicielle
-- Sécurité mémoire réduit les crashes inattendus
-- Comportement prévisible = meilleure UX
-- Dépendances minimales = moins de surface à risque
+##### 🎯 Validated MVP
+- Stable, reproducible boot under QEMU
+- Memory initialization without critical errors
+- Working hardware interrupts
+- CLI shell with the help / version / mem commands
 
 ---
 
-#### B1-C02-1 — Compte-rendu d'audit technique
-Audit technique, fonctionnel et de sécurité de l'environnement projet.
+#### B1-C01.2 — Needs analysis — Accessibility
+Taking into account the standards for people with disabilities.
 
-##### Environnement technique audité
+##### Digital accessibility in an OS project
+Specific context: FerrumOS is an educational OS — its interface is exclusively a CLI (text shell). Accessibility is therefore assessed on the tools, the documentation and the readability of the code, not on a graphical interface.
 
-| Outil | Rôle | Choix justifié |
-|-------|------|----------------|
-| Rust nightly | Compilation noyau | Accès fonctionnalités no_std expérimentales |
-| QEMU x86_64 | Exécution & validation | Isolation, reproductibilité, debug facilité |
-| GDB | Débogage noyau | Inspection registres, mémoire, IDT en live |
-| Git + CI/CD | Versioning & intégration | Traçabilité par composant, validation automatique |
-| cargo-bootimage | Image bootable | Génération ISO bootable depuis le source Rust |
+##### Inclusive CLI interface
+- Plain text: compatible with screen readers
+- No reliance on the mouse or on colors
+- Readable VGA output with high-contrast fonts
 
-##### Contraintes de sécurité identifiées
-- Blocs unsafe limités aux zones critiques (IRQ, changement de contexte, accès mémoire physique)
-- Revue systématique du code unsafe — politique ownership Rust stricte — tests sous QEMU
+##### Accessible documentation
+- Code commented in clear English
+- Structured README with hierarchical headings
+- ASCII diagrams included in the dossiers
 
----
-
-#### B1-C02-2 — Approche méthodologique de l'audit
-Moyens d'investigation, collecte de retours, benchmark.
-
-| Étape | Description |
-|-------|-------------|
-| **01 — Benchmark État de l'Art** | Analyse comparative : Linux, Unix, micro-noyaux expérimentaux. Identification des principes clés : modularité, séparation des responsabilités, robustesse. |
-| **02 — Investigation Technique** | Lecture des guides de référence (OSDev Wiki, phil-opp blog). Analyse des dépendances et contraintes du développement bare-metal en Rust. |
-| **03 — Collecte de Retours** | Échanges avec utilisateurs cibles (étudiants, enseignants). Itérations sur la documentation et la lisibilité du code en fonction des retours. |
-| **04 — Synthèse & Opportunités** | Identification de l'opportunité : un noyau lisible et instrumentable à des fins pédagogiques, sans ambition concurrentielle. |
+##### Rust and software accessibility
+- Memory safety reduces unexpected crashes
+- Predictable behavior = better UX
+- Minimal dependencies = smaller risk surface
 
 ---
 
-### A2 — TRADUCTION TECHNIQUE DU BESOIN FONCTIONNEL
-Spécifications, chiffrage et vision prospective — 7 observables : B1-C03 · B1-C04 · B1-C05
+#### B1-C02-1 — Technical audit report
+Technical, functional and security audit of the project environment.
 
-#### B1-C03-1 — Documentation des spécifications
-Spécifications techniques et fonctionnelles couvrant les contraintes identifiées.
+##### Audited technical environment
 
-##### Architecture en couches — Modèle C4
+| Tool | Role | Justified choice |
+|------|------|------------------|
+| Rust nightly | Kernel compilation | Access to experimental no_std features |
+| QEMU x86_64 | Execution & validation | Isolation, reproducibility, easier debugging |
+| GDB | Kernel debugging | Live inspection of registers, memory, IDT |
+| Git + CI/CD | Versioning & integration | Per-component traceability, automatic validation |
+| cargo-bootimage | Bootable image | Builds a bootable ISO from the Rust source |
+
+##### Identified security constraints
+- Unsafe blocks limited to critical areas (IRQs, context switching, physical memory access)
+- Systematic review of unsafe code — strict Rust ownership policy — tests under QEMU
+
+---
+
+#### B1-C02-2 — Audit methodology
+Means of investigation, feedback collection, benchmark.
+
+| Step | Description |
+|------|-------------|
+| **01 — State-of-the-art benchmark** | Comparative analysis: Linux, Unix, experimental microkernels. Identification of the key principles: modularity, separation of responsibilities, robustness. |
+| **02 — Technical investigation** | Reading the reference guides (OSDev Wiki, phil-opp blog). Analysis of the dependencies and constraints of bare-metal development in Rust. |
+| **03 — Feedback collection** | Discussions with target users (students, teachers). Iterations on the documentation and code readability based on the feedback. |
+| **04 — Synthesis & opportunities** | Identified opportunity: a readable kernel that can be instrumented for educational purposes, with no competitive ambition. |
+
+---
+
+### A2 — TECHNICAL TRANSLATION OF THE FUNCTIONAL NEED
+Specifications, costing and forward-looking vision — 7 observables: B1-C03 · B1-C04 · B1-C05
+
+#### B1-C03-1 — Specification documentation
+Technical and functional specifications covering the identified constraints.
+
+##### Layered architecture — C4 model
 
 ```
-Programmes
+Programs
     ↑
 Services
     ↑
 Drivers
     ↑
-Kernel (CPU · Mémoire · IRQ · Scheduler)
+Kernel (CPU · Memory · IRQ · Scheduler)
     ↑
 Bootloader
 ```
 
-##### Gestion Mémoire — Paging x86_64
-- Tables de pages 4 niveaux
-- Isolation espaces noyau / futurs processus
-- Allocateur Bump personnalisé et contrôlé
+##### Memory management — x86_64 paging
+- 4-level page tables
+- Isolation between kernel space and future processes
+- Custom, controlled Bump allocator
 
-##### Ordonnancement — Round Robin
-- Quantum CPU par tâche
-- Préemption via interruption timer
-- Base pour évolution vers priorités dynamiques
-
----
-
-#### B1-C03-2 — Spécifications — Accessibilité
-Prise en compte des problématiques d'accessibilité numérique dans les spécifications.
-
-Accessibilité intégrée dès les spécifications. Choix architectural : interface CLI texte seul → accessibilité native, sans effort supplémentaire.
-
-##### CLI & Lecteurs d'écran
-- Shell texte = sortie lisible par NVDA, Orca
-- Aucune dépendance couleur pour fonctionner
-- Contraste VGA : blanc sur noir par défaut
-
-##### Documentation structurée
-- Titres H1/H2/H3 hiérarchisés
-- Pas d'information portée uniquement par la couleur
-- Schémas ASCII lisibles hors contexte visuel
-
-##### Code & API noyau
-- Nommage explicite des fonctions
-- Commentaires en anglais clair
-- Pas de variables nommées par couleur
+##### Scheduling — Round Robin
+- CPU quantum per task
+- Preemption through the timer interrupt
+- Basis for evolving toward dynamic priorities
 
 ---
 
-#### B1-C03-3 — Documents accessibles
-Les documents du dossier respectent les recommandations d'accessibilité.
+#### B1-C03-2 — Specifications — Accessibility
+Taking digital accessibility issues into account in the specifications.
 
-##### Conformité documentaire — bonnes pratiques appliquées
+Accessibility built in from the specifications. Architectural choice: text-only CLI interface → native accessibility, with no extra effort.
 
-| Statut | Critère |
-|--------|---------|
-| ✓ | Titres hiérarchiques H1 → H3 dans tous les dossiers (PDF, Markdown, README) |
-| ✓ | Langue principale déclarée — documents en français, code commenté en anglais |
-| ✓ | Texte alternatif pour les schémas (descriptions ASCII incluses dans les dossiers) |
-| ✓ | Contraste suffisant dans les documents PDF : noir sur blanc |
-| ✓ | Police lisible : Calibri / sans-serif, corps 11pt minimum |
-| ✓ | Structure sémantique : paragraphes nommés, listes à puces cohérentes |
-| △ | WCAG 2.1 niveau AA — objectif de conformité partielle (projet pédagogique, hors périmètre UI web) |
+##### CLI & screen readers
+- Text shell = output readable by NVDA, Orca
+- No reliance on color to work
+- VGA contrast: white on black by default
 
----
+##### Structured documentation
+- Hierarchical H1/H2/H3 headings
+- No information carried by color alone
+- ASCII diagrams readable outside a visual context
 
-#### B1-C04-1 — Analyse financière
-CAPEX / OPEX — optimisation des coûts de production et d'exploitation.
-
-##### Modèle économique — Open Source & Coûts maîtrisés
-
-| Métrique | Valeur |
-|----------|--------|
-| CAPEX total | **0 €** (outils open-source) |
-| OPEX / mois | **~10 €** (hébergement + domaine) |
-| OPEX annuel estimé | **~120 €** (scénario full-web) |
-| Effort humain estimé | **480 h** (dev + doc + tests) |
-
-##### Ressources & Coûts
-
-| Ressource | Type | Coût |
-|-----------|------|------|
-| Rust nightly + Cargo | Open-source | 0 € |
-| QEMU | Open-source | 0 € |
-| GDB | Open-source | 0 € |
-| Git + GitHub | Open-source (free tier) | 0 € |
-| Hébergement docs | VPS mutualisé | ~6 €/mois |
-| Domaine dédié | Registrar | ~12 €/an |
+##### Code & kernel API
+- Explicit function names
+- Comments in clear English
+- No variables named after colors
 
 ---
 
-#### B1-C04-2 — Analyse financière — Benchmarks
-Scénarii de chiffrage appuyés sur des benchmarks de solutions existantes.
+#### B1-C03-3 — Accessible documents
+The dossier documents follow the accessibility recommendations.
 
-##### 3 scénarii comparés — Choix justifié par le benchmark
+##### Document compliance — good practices applied
 
-| | S1 — Full Open Source | S2 — Cloud VPS dédié | S3 — SaaS Premium |
-|--|----------------------|-----------------------|-------------------|
-| **CAPEX** | 0 € | 0 € | ~500 € |
-| **OPEX** | ~72 €/an | ~360 €/an | ~1200 €/an |
-| **Avantages** | + Stack gratuite intégrale<br>+ Communauté active | + Isolation complète<br>+ CI/CD managée | + Support professionnel |
-| **Limites** | − Support limité<br>− Maintenance manuelle | − Surcoût non justifié<br>− Complexité accrue | − Inadapté au projet péda.<br>− Coût prohibitif |
-| **Décision** | ✓ **RETENU** | | |
-
----
-
-#### B1-C05-1 — Étude prospective
-Voies d'évolution et de migration s'appuyant sur l'audit technique.
-
-##### Roadmap d'évolution — 3 horizons
-
-| H1 — Court terme (0-6 mois) | H2 — Moyen terme (6-18 mois) | H3 — Long terme (18+ mois) |
-|-----------------------------|------------------------------|----------------------------|
-| Scheduler avec priorités dynamiques | Espace utilisateur isolé (Ring 3) | Shell POSIX compatible |
-| Système de fichiers FAT16 minimal | Syscall table POSIX-like | Port d'outils Unix (busybox-like) |
-| Support multicoeur (SMP basique) | Driver réseau minimal (e1000) | Packaging et distribution pédagogique |
-| Tests unitaires kernel automatisés | Support ELF pour charger des binaires | Contribution communauté OSDev |
+| Status | Criterion |
+|--------|-----------|
+| ✓ | Hierarchical H1 → H3 headings in all dossiers (PDF, Markdown, README) |
+| ✓ | Main language declared — documents in French, code commented in English |
+| ✓ | Alternative text for diagrams (ASCII descriptions included in the dossiers) |
+| ✓ | Sufficient contrast in the PDF documents: black on white |
+| ✓ | Readable font: Calibri / sans-serif, 11pt minimum |
+| ✓ | Semantic structure: named paragraphs, consistent bullet lists |
+| △ | WCAG 2.1 level AA — partial compliance goal (educational project, web UI out of scope) |
 
 ---
 
-#### B1-C05-2 — Étude prospective — Vulgarisation
-Présenter l'évolution de manière synthétique et accessible.
+#### B1-C04-1 — Financial analysis
+CAPEX / OPEX — optimizing production and operating costs.
 
-##### FerrumOS : de la fondation à l'écosystème
+##### Business model — Open source & controlled costs
 
-**Analogie** : FerrumOS aujourd'hui, c'est les fondations d'une maison. On a coulé le béton, monté les murs porteurs, posé la charpente. La maison ne ressemble pas encore à une maison — mais sans ces fondations, rien de ce qui vient ensuite ne tient.
+| Metric | Value |
+|--------|-------|
+| Total CAPEX | **€0** (open-source tools) |
+| OPEX / month | **~€10** (hosting + domain) |
+| Estimated annual OPEX | **~€120** (full-web scenario) |
+| Estimated human effort | **480 h** (dev + docs + tests) |
 
-| Étape | Description |
+##### Resources & costs
+
+| Resource | Type | Cost |
+|----------|------|------|
+| Rust nightly + Cargo | Open source | €0 |
+| QEMU | Open source | €0 |
+| GDB | Open source | €0 |
+| Git + GitHub | Open source (free tier) | €0 |
+| Docs hosting | Shared VPS | ~€6/month |
+| Dedicated domain | Registrar | ~€12/year |
+
+---
+
+#### B1-C04-2 — Financial analysis — Benchmarks
+Costing scenarios based on benchmarks of existing solutions.
+
+##### 3 scenarios compared — Choice justified by the benchmark
+
+| | S1 — Full Open Source | S2 — Dedicated cloud VPS | S3 — Premium SaaS |
+|--|----------------------|--------------------------|-------------------|
+| **CAPEX** | €0 | €0 | ~€500 |
+| **OPEX** | ~€72/year | ~€360/year | ~€1200/year |
+| **Advantages** | + Entirely free stack<br>+ Active community | + Full isolation<br>+ Managed CI/CD | + Professional support |
+| **Limits** | − Limited support<br>− Manual maintenance | − Unjustified extra cost<br>− Added complexity | − Unsuited to an educational project<br>− Prohibitive cost |
+| **Decision** | ✓ **CHOSEN** | | |
+
+---
+
+#### B1-C05-1 — Forward-looking study
+Evolution and migration paths based on the technical audit.
+
+##### Evolution roadmap — 3 horizons
+
+| H1 — Short term (0-6 months) | H2 — Medium term (6-18 months) | H3 — Long term (18+ months) |
+|------------------------------|--------------------------------|-----------------------------|
+| Scheduler with dynamic priorities | Isolated user space (Ring 3) | POSIX-compatible shell |
+| Minimal FAT16 file system | POSIX-like syscall table | Port of Unix tools (busybox-like) |
+| Multicore support (basic SMP) | Minimal network driver (e1000) | Packaging and educational distribution |
+| Automated kernel unit tests | ELF support to load binaries | Contribution to the OSDev community |
+
+---
+
+#### B1-C05-2 — Forward-looking study — Plain-language version
+Present the evolution in a concise, accessible way.
+
+##### FerrumOS: from foundation to ecosystem
+
+**Analogy**: FerrumOS today is the foundation of a house. We poured the concrete, built the load-bearing walls, put up the roof frame. The house does not look like a house yet — but without this foundation, nothing that comes next can stand.
+
+| Stage | Description |
 |-------|-------------|
-| **Aujourd'hui** | Un kernel qui boot, gère la mémoire, répond aux interruptions et expose un shell. Le minimum viable — mais entièrement maîtrisé. |
-| **Dans 1 an** | Un espace utilisateur isolé, des processus qui tournent côte à côte, un vrai loader de binaires. FerrumOS devient expérimentable. |
-| **Dans 3 ans** | Un OS pédagogique complet, packagé, documenté, utilisable en cours — une référence open source pour la communauté systèmes. |
+| **Today** | A kernel that boots, manages memory, responds to interrupts and exposes a shell. The minimum viable product — but fully under control. |
+| **In 1 year** | An isolated user space, processes running side by side, a real binary loader. FerrumOS becomes something you can experiment with. |
+| **In 3 years** | A complete educational OS, packaged, documented, usable in class — an open-source reference for the systems community. |
 
 ---
 
-## Conclusion — Ce que FerrumOS démontre
+## Conclusion — What FerrumOS demonstrates
 
-1. Un projet pédagogique peut être conduit avec la rigueur d'un projet professionnel : audit, specs, chiffrage, risques.
-2. La sécurité mémoire n'est pas une contrainte : en Rust, c'est un avantage architectural intégré dès la conception.
-3. Avec 0 € de CAPEX, on peut construire une chaîne d'ingénierie complète — CI/CD, tests, documentation, versioning.
-4. La roadmap prospective ancre le projet dans une vision à 3 ans, cohérente avec les contraintes identifiées lors de l'audit.
+1. An educational project can be run with the rigor of a professional project: audit, specs, costing, risks.
+2. Memory safety is not a constraint: in Rust, it is an architectural advantage built in from the design stage.
+3. With €0 of CAPEX, you can build a complete engineering chain — CI/CD, tests, documentation, versioning.
+4. The forward-looking roadmap anchors the project in a 3-year vision, consistent with the constraints identified during the audit.
 
-### PoC disponible — `ferrumos_PoC/`
+### Available PoC — `ferrumos_PoC/`
 
-| Fichier | Rôle |
-|---------|------|
-| `src/main.rs` | Point d'entrée du noyau |
-| `src/memory.rs` | Gestion mémoire (paging, allocation) |
-| `src/interrupts.rs` | Gestion des interruptions (IDT) |
-| `src/shell.rs` | Shell CLI interactif |
-| `src/allocator.rs` | Allocateur Bump personnalisé |
+| File | Role |
+|------|------|
+| `src/main.rs` | Kernel entry point |
+| `src/memory.rs` | Memory management (paging, allocation) |
+| `src/interrupts.rs` | Interrupt handling (IDT) |
+| `src/shell.rs` | Interactive CLI shell |
+| `src/allocator.rs` | Custom Bump allocator |
 
 ---
 
-> **Merci de votre attention — Place aux questions**
+> **Thank you for your attention — Questions welcome**

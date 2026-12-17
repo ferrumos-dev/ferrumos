@@ -1,164 +1,164 @@
-# FerrumOS - Objectifs pour les Greenlights
+# FerrumOS - Greenlight objectives
 
-Proposition préparée le 22 septembre 2026 pour le parcours Technical Track, Tech 4, année 2026/2027.
+Proposal prepared on 22 September 2026 for the Technical Track, Tech 4, 2026/2027 academic year.
 
-Le guide prévoit **deux objectifs obligatoires et deux objectifs complémentaires**, choisis avec le mentor à la troisième séance, en octobre, puis conservés pour l'année. Les complémentaires retenus pour cette proposition sont **C : travailler avec des experts techniques** et **D : mesurer et optimiser les performances**. Ce choix est préparé à la demande de l'équipe et sera validé ultérieurement avec le mentor. Les autres possibilités du guide sont A : protéger et valoriser la technologie, et B : ouvrir le projet aux contributions extérieures.
+The guide requires **two mandatory objectives and two complementary objectives**, chosen with the mentor at the third session, in October, then kept for the whole year. The complementary objectives selected for this proposal are **C: work with technical experts** and **D: measure and optimize performance**. This choice was prepared at the team's request and will be validated later with the mentor. The other options in the guide are A: protect and promote the technology, and B: open the project to outside contributions.
 
-**Pourquoi C et D pour FerrumOS ?** Le projet concentre des choix bas niveau exigeants sur la mémoire, les interruptions et l'ordonnancement : un regard expert peut améliorer ces décisions. Il contient aussi un allocateur et des compteurs à faire évoluer, ce qui offre un terrain concret pour mesurer et démontrer des progrès. Ces deux objectifs correspondent aux périmètres déjà répartis entre les quatre membres.
+**Why C and D for FerrumOS?** The project concentrates demanding low-level choices about memory, interrupts and scheduling: an expert eye can improve these decisions. It also contains an allocator and counters that need to evolve, which offers concrete ground for measuring and demonstrating progress. Both objectives match the scopes already split between the four members.
 
-Les nombres de livrables et les échéances scolaires viennent du guide. Les critères techniques propres à FerrumOS et la répartition des pilotes sont des propositions : ils ne constituent ni des résultats déjà obtenus ni des engagements déjà validés.
+The numbers of deliverables and the academic deadlines come from the guide. The technical criteria specific to FerrumOS and the assignment of leads are proposals: they are neither results already obtained nor commitments already validated.
 
-## Liste synthétique à présenter
+## Summary list to present
 
-| Objectif | Application à FerrumOS | Résultat à démontrer au jury |
+| Objective | Application to FerrumOS | Result to demonstrate to the jury |
 |---|---|---|
-| **1. Assurer une veille et résoudre le verrou technique du projet** - obligatoire | Étudier, comparer et intégrer un ordonnancement adapté à un noyau Rust, capable de faire progresser les tâches tout en préservant la réactivité. | Une comparaison mesurée, un choix justifié et une solution intégrée au noyau avec tests et démonstration. |
-| **2. Structurer, documenter et fiabiliser l'architecture technique** - obligatoire | Faire converger les prototypes vers un socle commun, fiabiliser boot, mémoire, interruptions et shell, puis rendre le projet testable et reproductible. | Une image de référence, une architecture documentée, des vérifications bloquantes et un lancement réussi par une personne extérieure. |
-| **3. Confronter nos choix à des experts techniques** - complémentaire C proposé | Faire examiner l'ordonnancement, la gestion mémoire et les zones critiques en Rust par des spécialistes externes. | Deux échanges effectifs, deux modifications traçables et une recommandation écartée avec justification. |
-| **4. Mesurer et optimiser la gestion mémoire** - complémentaire D proposé | Instrumenter l'allocateur, mesurer ses limites et améliorer la réutilisation de la mémoire sur des charges reproductibles. | Deux cycles d'optimisation accompagnés de mesures avant/après et de contrôles de non-régression. |
+| **1. Run a technology watch and solve the project's technical lock** - mandatory | Study, compare and integrate a scheduling approach suited to a Rust kernel, able to make tasks progress while preserving responsiveness. | A measured comparison, a justified choice and a solution integrated into the kernel with tests and a demonstration. |
+| **2. Structure, document and make the technical architecture reliable** - mandatory | Converge the prototypes onto a common base, make boot, memory, interrupts and the shell reliable, then make the project testable and reproducible. | A reference image, a documented architecture, blocking checks and a successful launch by an outside person. |
+| **3. Challenge our choices with technical experts** - proposed complementary C | Have scheduling, memory management and the critical Rust areas reviewed by outside specialists. | Two actual exchanges, two traceable changes and one rejected recommendation with justification. |
+| **4. Measure and optimize memory management** - proposed complementary D | Instrument the allocator, measure its limits and improve memory reuse on reproducible workloads. | Two optimization cycles with before/after measurements and non-regression checks. |
 
-## Point de départ observé dans le dépôt
+## Starting point observed in the repository
 
-Cette préparation repose sur la lecture de la documentation, du code et de la configuration locale. Aucune compilation ni exécution sous QEMU n'a été effectuée pour cette analyse.
+This preparation is based on reading the documentation, the code and the local configuration. No build or QEMU run was performed for this analysis.
 
-- Trois prototypes distincts sont présents : noyau de référence, ordonnanceur adaptatif et interface graphique. Les chaînes de démarrage diffèrent : `bootloader 0.9` pour le noyau de référence et `bootloader 0.11` pour le prototype graphique.
-- Le prototype d'ordonnancement contient des files de priorités, des quantums, un mécanisme de vieillissement et les commandes `tasks` et `stats`. La progression des tâches repose sur `simulate_tick()` ; elle ne démontre pas encore l'exécution de plusieurs tâches avec sauvegarde et restauration de leur contexte processeur.
-- Les statistiques d'attente doivent être fiabilisées avant toute comparaison : le compteur d'attente est remis à zéro lors de la sélection d'une tâche, puis utilisé pour les statistiques à sa terminaison.
-- L'allocateur Bump réutilise le tas lorsque toutes les allocations ont été libérées. La conservation d'une allocation persistante peut donc empêcher la récupération des espaces temporaires libérés.
-- La configuration CI prévoit des compilations et des contrôles de qualité, mais neutralise les échecs de formatage et de Clippy. Aucun lancement de tests n'y est configuré. L'historique distant et les protections de branche restent à vérifier.
+- Three distinct prototypes are present: reference kernel, adaptive scheduler and graphical interface. The boot chains differ: `bootloader 0.9` for the reference kernel and `bootloader 0.11` for the graphics prototype.
+- The scheduling prototype contains priority queues, quanta, an aging mechanism and the `tasks` and `stats` commands. Task progress relies on `simulate_tick()`; it does not yet demonstrate running several tasks with saving and restoring their CPU context.
+- The wait statistics must be made reliable before any comparison: the wait counter is reset when a task is selected, then used for the statistics when the task terminates.
+- The Bump allocator reuses the heap once all allocations have been freed. Keeping one persistent allocation can therefore prevent recovering freed temporary space.
+- The CI configuration includes builds and quality checks, but neutralizes formatting and Clippy failures. No test run is configured. The remote history and branch protections remain to be checked.
 
-## Objectif 1 - Veille et résolution du verrou technique
+## Objective 1 - Technology watch and solving the technical lock
 
-**Formulation à présenter :** « Nous voulons concevoir et intégrer un ordonnancement adapté à FerrumOS, en nous appuyant sur une veille organisée et sur des expérimentations comparables, afin de préserver la réactivité sans empêcher les autres tâches de progresser. »
+**Wording to present:** "We want to design and integrate a scheduling approach suited to FerrumOS, based on an organized technology watch and comparable experiments, in order to preserve responsiveness without preventing the other tasks from progressing."
 
-**Verrou proposé :** passer du démonstrateur d'ordonnancement simulé à une gestion de tâches réellement exécutées par le noyau, avec une politique de sélection mesurée, des changements de contexte sûrs et des interactions maîtrisées avec les interruptions.
+**Proposed lock:** move from the simulated scheduling demonstrator to managing tasks actually run by the kernel, with a measured selection policy, safe context switches and controlled interactions with interrupts.
 
-### Travail prévu
+### Planned work
 
-1. Décrire le problème, les contraintes et les limites d'une première approche, avec une mesure initiale avant fin octobre.
-2. Comparer au moins **trois approches** : Round Robin, priorités avec vieillissement, et files multiniveaux adaptatives (MLFQ). Comparer réactivité, équité, coût mémoire et complexité d'intégration.
-3. Construire le **prototype de décision** : implémenter deux solutions candidates sur le même scénario et conserver leur code, leur protocole et leurs mesures. Le prototype actuel peut servir de point de départ après correction de l'instrumentation.
-4. Réaliser un **prototype exploratoire distinct**, par exemple sur l'ajustement du quantum à partir du comportement observé des tâches. Écrire l'hypothèse avant l'expérience et documenter le résultat, même négatif.
-5. Décider sur la base des mesures, documenter les options écartées et intégrer la solution retenue à la branche principale. Montrer son fonctionnement avec des tâches noyau effectives ; distinguer les résultats en simulation de ceux obtenus dans le noyau.
+1. Describe the problem, the constraints and the limits of a first approach, with an initial measurement before the end of October.
+2. Compare at least **three approaches**: Round Robin, priorities with aging, and adaptive multilevel feedback queues (MLFQ). Compare responsiveness, fairness, memory cost and integration complexity.
+3. Build the **decision prototype**: implement two candidate solutions on the same scenario and keep their code, protocol and measurements. The current prototype can serve as a starting point once its instrumentation is fixed.
+4. Build a **separate exploratory prototype**, for example on adjusting the quantum based on the observed behavior of tasks. Write the hypothesis before the experiment and document the result, even if negative.
+5. Decide based on the measurements, document the rejected options and integrate the chosen solution into the main branch. Show it working with real kernel tasks; distinguish results obtained in simulation from those obtained in the kernel.
 
-### Critères techniques proposés
+### Proposed technical criteria
 
-- Exécuter au moins **trois tâches noyau distinctes**, avec progression observable et changements de contexte vérifiés.
-- Sur une charge mixte fixée avant comparaison, viser une réduction d'au moins **20 % du 95e percentile du temps d'attente des tâches interactives** par rapport au Round Robin, sans baisse de débit supérieure à **5 %**.
-- Vérifier qu'aucune tâche prête n'est perdue et que chaque tâche prête progresse pendant le scénario ; mesurer également le délai maximal entre deux passages en exécution.
+- Run at least **three distinct kernel tasks**, with observable progress and verified context switches.
+- On a mixed workload fixed before the comparison, aim for a reduction of at least **20% in the 95th percentile of the wait time of interactive tasks** compared with Round Robin, with a throughput loss of no more than **5%**.
+- Check that no ready task is lost and that every ready task progresses during the scenario; also measure the maximum delay between two runs of a task.
 
-Les seuils de 20 % et 5 % sont des hypothèses de cadrage, pas des gains constatés. Leur faisabilité doit être examinée avec une première mesure et le mentor avant de figer les critères en octobre. Les mesures utiliseront une horloge définie et stable, indépendante du nombre de passages dans la boucle du shell.
+The 20% and 5% thresholds are framing hypotheses, not observed gains. Their feasibility must be examined with a first measurement and the mentor before the criteria are frozen in October. Measurements will use a defined, stable clock, independent of the number of iterations of the shell loop.
 
-### Preuves attendues par le guide
+### Evidence expected by the guide
 
-- Un dispositif de veille démontrable : sources justifiées, outils ou alertes, rythme et domaines répartis entre les quatre membres.
-- Au moins **20 entrées de veille datées**, réparties d'octobre à mai, chacune avec une conclusion pour le projet.
-- Un partage interne au moins mensuel à partir de novembre, **6 présentations internes** tracées et **3 éléments de veille effectivement réutilisés**.
-- Un état de l'art, le code des prototypes, les protocoles, les mesures, la décision technique et les preuves d'intégration : commits, tests et démonstration.
-- Une participation à **2 communautés techniques**, **5 contributions publiques** documentées et au moins **1 contribution externe**. Ces activités restent à réaliser et à tracer par l'équipe.
+- A demonstrable watch setup: justified sources, tools or alerts, a rhythm and topics split between the four members.
+- At least **20 dated watch entries**, spread from October to May, each with a conclusion for the project.
+- Internal sharing at least monthly from November, **6 recorded internal presentations** and **3 watch items actually reused**.
+- A state of the art, the prototype code, the protocols, the measurements, the technical decision and the integration evidence: commits, tests and demonstration.
+- Participation in **2 technical communities**, **5 documented public contributions** and at least **1 external contribution**. These activities remain to be carried out and recorded by the team.
 
-**Pilote proposé : Mathias.** Benjamin accompagne l'intégration bas niveau, Rayan les métriques et Elias leur restitution dans le shell. La veille concerne toute l'équipe.
+**Proposed lead: Mathias.** Benjamin supports the low-level integration, Rayan the metrics and Elias their presentation in the shell. The watch involves the whole team.
 
-**Échéances du guide :** problème et veille en octobre ; état de l'art en décembre ; prototype de décision en janvier ; décision en février ; exploration entre février et avril ; intégration avant fin avril ; bilan de veille et de communauté en mai.
+**Guide deadlines:** problem and watch in October; state of the art in December; decision prototype in January; decision in February; exploration between February and April; integration before the end of April; watch and community review in May.
 
-## Objectif 2 - Architecture fiable, documentée et reproductible
+## Objective 2 - Reliable, documented and reproducible architecture
 
-**Formulation à présenter :** « Nous voulons transformer nos prototypes en un système cohérent, documenté et testable, qu'une personne extérieure puisse compiler et lancer sous QEMU à partir de nos instructions. »
+**Wording to present:** "We want to turn our prototypes into a coherent, documented and testable system that an outside person can build and run under QEMU from our instructions."
 
-### Travail prévu
+### Planned work
 
-1. Choisir une chaîne de démarrage de référence et intégrer progressivement boot, mémoire, interruptions, ordonnanceur, shell et supervision sur un socle commun. Justifier la place du prototype graphique dans cette architecture.
-2. Produire un schéma d'architecture et un schéma des données internes : tâches, files, états, pages, allocations et métriques. Préciser les responsabilités, échanges, capacités et modes de défaillance.
-3. Documenter les API internes noyau/interface, la compilation, les tests, les journaux, les erreurs et la procédure de diagnostic sous QEMU.
-4. Exécuter formatage, analyse statique, tests et compilation à chaque changement couvert par la CI ; rendre les échecs bloquants pour la branche principale et conserver l'historique.
-5. Tester le parcours critique **démarrage → initialisation mémoire et interruptions → lancement des tâches → commande du shell → affichage des informations**. Couvrir aussi les erreurs : entrée invalide, capacité des files atteinte, allocation impossible et exception mémoire.
-6. Faire compiler et lancer FerrumOS par une personne extérieure avec la documentation seule ; enregistrer durée, blocages et corrections apportées.
+1. Choose a reference boot chain and progressively integrate boot, memory, interrupts, scheduler, shell and monitoring onto a common base. Justify the place of the graphics prototype in this architecture.
+2. Produce an architecture diagram and a diagram of the internal data: tasks, queues, states, pages, allocations and metrics. Specify responsibilities, exchanges, capacities and failure modes.
+3. Document the internal kernel/interface APIs, the build, the tests, the logs, the errors and the diagnostic procedure under QEMU.
+4. Run formatting, static analysis, tests and the build on every change covered by CI; make failures blocking for the main branch and keep the history.
+5. Test the critical path **boot → memory and interrupt initialization → task start → shell command → information display**. Also cover errors: invalid input, queue capacity reached, failed allocation and memory exception.
+6. Have an outside person build and run FerrumOS using only the documentation; record the duration, blockers and corrections made.
 
-### Critères et preuves attendus
+### Expected criteria and evidence
 
-- **4 décisions d'architecture** datées, chacune comparant au moins deux options, dont une décision réexaminée au cours de l'année avec justification.
-- Au moins **1 test d'intégration complet**, une couverture mesurée avec le périmètre du chemin critique explicité, et **3 régressions réellement détectées par les tests**, avec dates et preuves. Les limites de mesure propres au noyau devront être exposées.
-- **15 demandes de fusion relues** par un autre membre, avec commentaires ; **3 cas** où la revue entraîne une modification avant fusion.
-- Au moins **1 changement défectueux bloqué par la CI**, documenté.
-- Un bilan initial et final de qualité du code, les exceptions aux règles justifiées et un registre de dette technique avec coût estimé.
-- Un rapport daté du test de reproductibilité externe et une documentation corrigée en conséquence.
+- **4 dated architecture decisions**, each comparing at least two options, including one decision revisited during the year with justification.
+- At least **1 complete integration test**, measured coverage with the scope of the critical path made explicit, and **3 regressions actually detected by the tests**, with dates and evidence. The measurement limits specific to the kernel must be stated.
+- **15 merge requests reviewed** by another member, with comments; **3 cases** where the review leads to a change before merging.
+- At least **1 faulty change blocked by CI**, documented.
+- An initial and a final code quality review, justified exceptions to the rules and a technical debt register with estimated cost.
+- A dated report of the external reproducibility test and documentation corrected accordingly.
 
-**Pilotes proposés : Benjamin pour le socle et le démarrage, Elias pour les interfaces et la documentation.** Mathias prend en charge les tests du noyau ; Rayan fournit les vues de supervision et vérifie la cohérence des métriques. Les revues sont réparties entre tous.
+**Proposed leads: Benjamin for the base and boot, Elias for the interfaces and documentation.** Mathias handles the kernel tests; Rayan provides the monitoring views and checks the consistency of the metrics. Reviews are shared among everyone.
 
-**Échéances du guide :** première architecture en novembre ; documentation, CI et mesure initiale de qualité en décembre ; couverture du chemin critique et test externe avant fin mars ; bilan final de qualité en mai. Décisions et revues sont tracées toute l'année.
+**Guide deadlines:** first architecture in November; documentation, CI and initial quality measurement in December; critical-path coverage and external test before the end of March; final quality review in May. Decisions and reviews are recorded throughout the year.
 
-## Objectif 3 - Travailler avec des experts techniques
+## Objective 3 - Working with technical experts
 
-**Complémentaire C proposé, à valider avec le mentor.**
+**Proposed complementary C, to be validated with the mentor.**
 
-**Formulation à présenter :** « Nous voulons confronter les choix techniques sensibles de FerrumOS à des spécialistes extérieurs et transformer leurs retours en améliorations concrètes et justifiées. »
+**Wording to present:** "We want to challenge FerrumOS's sensitive technical choices with outside specialists and turn their feedback into concrete, justified improvements."
 
-### Sujets proposés
+### Proposed topics
 
-- Ordonnancement et changements de contexte : préemption, équité et gestion des interruptions.
-- Gestion mémoire : limites de l'allocateur, récupération des blocs et évolution de l'isolation.
-- Sécurité du code bas niveau : invariants des blocs `unsafe`, accès matériel et verrouillage.
+- Scheduling and context switches: preemption, fairness and interrupt handling.
+- Memory management: allocator limits, block recovery and evolution of isolation.
+- Safety of low-level code: invariants of `unsafe` blocks, hardware access and locking.
 
-### Critères et preuves attendus
+### Expected criteria and evidence
 
-- Définir **2 à 3 sujets** avec questions précises et options encore ouvertes avant fin décembre.
-- Rechercher et solliciter au moins **6 experts** entre janvier et avril ; conserver un registre daté et relancer chaque sollicitation sans réponse.
-- Réaliser au moins **2 échanges en visioconférence ou en présentiel**, le premier avant fin mars et le second avant fin mai.
-- Envoyer le dossier préparatoire **48 heures avant** chaque échange et rédiger le compte rendu **dans les 48 heures après**.
-- Mettre en œuvre au moins **2 changements concrets**, chacun relié à un retour d'expert et à un commit.
-- Justifier au moins **1 recommandation non suivie** et produire un bilan en mai.
+- Define **2 to 3 topics** with precise questions and still-open options before the end of December.
+- Find and contact at least **6 experts** between January and April; keep a dated register and follow up on every request left unanswered.
+- Hold at least **2 exchanges by video call or in person**, the first before the end of March and the second before the end of May.
+- Send the preparatory file **48 hours before** each exchange and write the report **within 48 hours after**.
+- Implement at least **2 concrete changes**, each linked to an expert's feedback and to a commit.
+- Justify at least **1 recommendation not followed** and produce a review in May.
 
-**Répartition proposée : Elias coordonne le suivi ; Benjamin et Mathias préparent les questions bas niveau ; Rayan prépare les résultats et mesures à discuter.** Les contacts et échanges sont des actions futures de l'équipe.
+**Proposed split: Elias coordinates the follow-up; Benjamin and Mathias prepare the low-level questions; Rayan prepares the results and measurements to discuss.** The contacts and exchanges are future actions of the team.
 
-## Objectif 4 - Mesurer et optimiser la gestion mémoire
+## Objective 4 - Measuring and optimizing memory management
 
-**Complémentaire D proposé, à valider avec le mentor.**
+**Proposed complementary D, to be validated with the mentor.**
 
-**Formulation à présenter :** « Nous voulons mesurer les limites de la gestion mémoire actuelle de FerrumOS, puis améliorer la réutilisation du tas en démontrant les effets de chaque changement avec un protocole reproductible. »
+**Wording to present:** "We want to measure the limits of FerrumOS's current memory management, then improve heap reuse by demonstrating the effect of each change with a reproducible protocol."
 
-L'axe prioritaire est la **consommation et la réutilisation de la mémoire**. Il complète le travail sur l'ordonnancement en traitant un autre problème déjà visible dans le code : la réutilisation limitée du tas Bump lorsqu'une allocation persistante reste active.
+The priority area is **memory consumption and reuse**. It complements the scheduling work by addressing another problem already visible in the code: the limited reuse of the Bump heap while a persistent allocation remains active.
 
-### Protocole et indicateurs proposés
+### Proposed protocol and indicators
 
-Fixer la version du noyau, la configuration QEMU, la taille du tas, la suite de tailles et d'alignements des allocations, leur ordre de libération et le nombre de répétitions. Conserver une allocation persistante et enchaîner des allocations temporaires, avec une quantité de données vivantes inférieure à la capacité du tas. Prévoir un cas séparé de saturation volontaire.
+Fix the kernel version, the QEMU configuration, the heap size, the sequence of allocation sizes and alignments, their release order and the number of repetitions. Keep one persistent allocation and chain temporary allocations, with an amount of live data below the heap capacity. Plan a separate case of deliberate saturation.
 
-| Indicateur | Définition et collecte | Cible technique proposée |
+| Indicator | Definition and collection | Proposed technical target |
 |---|---|---|
-| Taux d'échec d'allocation | Nombre de demandes refusées / nombre de demandes ; compteurs dans l'allocateur et export des résultats. | **0 échec sur 10 000 cycles** d'allocation/libération pour la charge nominale définie. |
-| Occupation maximale du tas | Maximum d'octets indisponibles pour de nouvelles allocations / capacité du tas ; instrumentation de l'allocateur. | Réduction visée d'au moins **20 %** sur le préfixe de charge que les deux versions peuvent exécuter. |
-| Mémoire récupérable après un cycle | Octets disponibles pour de nouvelles allocations à un point fixe après libération ; tenir compte de l'allocation persistante et des métadonnées. | Aucune diminution cumulative entre les cycles ; budget de métadonnées documenté. |
+| Allocation failure rate | Number of refused requests / number of requests; counters in the allocator and export of the results. | **0 failures over 10,000** allocation/free cycles for the defined nominal workload. |
+| Peak heap occupancy | Maximum number of bytes unavailable for new allocations / heap capacity; allocator instrumentation. | Targeted reduction of at least **20%** on the workload prefix that both versions can run. |
+| Memory recoverable after a cycle | Bytes available for new allocations at a fixed point after freeing; account for the persistent allocation and the metadata. | No cumulative decrease between cycles; documented metadata budget. |
 
-Ces cibles sont à justifier et à figer avant fin décembre après un premier essai de faisabilité ; la mesure de référence formelle et le diagnostic sont attendus avant fin février. Aucun chiffre de performance n'est présenté ici comme acquis. Si la version initiale épuise le tas, comparer les valeurs sur un préfixe commun et présenter séparément le point d'épuisement.
+These targets must be justified and frozen before the end of December after a first feasibility trial; the formal baseline measurement and the diagnosis are expected before the end of February. No performance figure is presented here as achieved. If the initial version exhausts the heap, compare the values on a common prefix and present the exhaustion point separately.
 
-### Démarche et preuves attendues
+### Approach and expected evidence
 
-- Définir les indicateurs et l'axe avant fin décembre, puis livrer le protocole reproductible et l'instrumentation avant fin janvier.
-- Produire une mesure initiale datée, un diagnostic fondé sur les données, une hypothèse et une estimation du gain avant fin février.
-- Réaliser **2 boucles d'optimisation**, chacune portant sur une modification isolée : par exemple la récupération des blocs libérés, puis une amélioration ciblée de leur organisation si les mesures la justifient.
-- Pour chaque boucle : conserver le commit, rejouer exactement le protocole, publier l'écart absolu et en pourcentage, discuter le coût en complexité et vérifier les tests ainsi que les autres indicateurs.
-- Conserver les résultats sans gain, l'historique des mesures et les limites du protocole. Automatiser les mesures et la détection de régression lorsque possible.
+- Define the indicators and the focus before the end of December, then deliver the reproducible protocol and the instrumentation before the end of January.
+- Produce a dated initial measurement, a data-driven diagnosis, a hypothesis and an estimate of the gain before the end of February.
+- Carry out **2 optimization loops**, each on an isolated change: for example recovering freed blocks, then a targeted improvement of their organization if the measurements justify it.
+- For each loop: keep the commit, replay the protocol exactly, publish the absolute and percentage difference, discuss the complexity cost and check the tests as well as the other indicators.
+- Keep the results with no gain, the measurement history and the protocol's limits. Automate the measurements and regression detection where possible.
 
-**Pilote proposé : Rayan pour les mesures, avec Mathias pour l'allocateur.** Benjamin accompagne l'instrumentation ; Elias rend les résultats consultables depuis le shell et la documentation.
+**Proposed lead: Rayan for the measurements, with Mathias for the allocator.** Benjamin supports the instrumentation; Elias makes the results available from the shell and the documentation.
 
-**Échéances du guide :** première boucle avant fin mars, seconde avant fin mai ; vérification de non-régression après chacune.
+**Guide deadlines:** first loop before the end of March, second before the end of May; non-regression check after each.
 
-## Jalons de préparation du dossier Greenlight
+## Greenlight dossier preparation milestones
 
-Le guide ne fournit pas de dates distinctes pour plusieurs jurys Greenlight. Les jalons ci-dessous reprennent ses échéances de travail ; la date du jury reste à confirmer auprès de l'école.
+The guide does not give separate dates for several Greenlight juries. The milestones below follow its work deadlines; the jury date remains to be confirmed with the school.
 
-| Période | Livrables prioritaires |
+| Period | Priority deliverables |
 |---|---|
-| **Octobre 2026** | Valider les deux complémentaires ; caractériser le verrou et ses critères chiffrés ; organiser la veille et les responsabilités. |
-| **Novembre - décembre 2026** | Documenter l'architecture ; activer la CI bloquante ; établir l'état de l'art ; commencer les partages et contributions ; cadrer les sujets experts et les indicateurs mémoire. |
-| **Janvier - février 2027** | Comparer les deux candidats d'ordonnancement ; décider ; établir le protocole mémoire, la référence et le diagnostic ; démarrer les sollicitations d'experts. |
-| **Mars 2027** | Couvrir le chemin critique par les tests ; réaliser le test de reproductibilité externe ; tenir le premier échange expert ; terminer la première boucle d'optimisation. |
-| **Avril 2027** | Intégrer la solution d'ordonnancement et démontrer le résultat ; terminer le prototype exploratoire ; avoir sollicité les six experts. |
-| **Mai 2027** | Terminer la seconde boucle et le second échange expert ; consolider les preuves de veille, revues, tests, décisions et mesures ; présenter les écarts restants. |
+| **October 2026** | Validate the two complementary objectives; characterize the lock and its quantified criteria; organize the watch and the responsibilities. |
+| **November - December 2026** | Document the architecture; enable blocking CI; establish the state of the art; start the sharing and contributions; frame the expert topics and the memory indicators. |
+| **January - February 2027** | Compare the two scheduling candidates; decide; establish the memory protocol, the baseline and the diagnosis; start contacting experts. |
+| **March 2027** | Cover the critical path with tests; run the external reproducibility test; hold the first expert exchange; finish the first optimization loop. |
+| **April 2027** | Integrate the scheduling solution and demonstrate the result; finish the exploratory prototype; have contacted the six experts. |
+| **May 2027** | Finish the second loop and the second expert exchange; consolidate the evidence for the watch, reviews, tests, decisions and measurements; present the remaining gaps. |
 
-Pour chaque objectif, le dossier présentera **le résultat visé, l'état réel, les preuves datées, les limites et la prochaine étape**. Une fonctionnalité annoncée dans la roadmap ne vaut pas preuve de validation.
+For each objective, the dossier will present **the targeted result, the actual state, the dated evidence, the limits and the next step**. A feature announced in the roadmap is not proof of validation.
 
-## Sources utilisées
+## Sources used
 
-- Guide fourni : *Technical Track - Student Guide - Tech 4*, 2026/2027, pages 2-3 (cadre), 4-7 (objectif 1), 8-11 (objectif 2), 18-19 (C), 20-21 (D).
-- Documentation projet : `README.md`, `docs/ORGANIZATION.md`, `docs/eip/TASKS_FOR_FOLLOW_UP_2.md`, `docs/eip/repartitions.txt`, synthèses des dossiers et présentations.
-- Vérification du code : `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`, `main.rs`, `interrupts.rs` et `shell.rs` ; `POC/ferrumos_PoC/src/allocator.rs` et `shell.rs` ; manifests et point d'entrée du prototype graphique ; `.github/workflows/ci.yml`.
+- Guide provided: *Technical Track - Student Guide - Tech 4*, 2026/2027, pages 2-3 (framework), 4-7 (objective 1), 8-11 (objective 2), 18-19 (C), 20-21 (D).
+- Project documentation: `README.md`, `docs/ORGANIZATION.md`, `docs/eip/TASKS_FOR_FOLLOW_UP_2.md`, `docs/eip/repartitions.txt`, summaries of the dossiers and presentations.
+- Code check: `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`, `main.rs`, `interrupts.rs` and `shell.rs`; `POC/ferrumos_PoC/src/allocator.rs` and `shell.rs`; manifests and entry point of the graphics prototype; `.github/workflows/ci.yml`.

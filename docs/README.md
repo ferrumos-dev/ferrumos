@@ -1,19 +1,19 @@
-# Documentation FerrumOS
+# FerrumOS documentation
 
-| Besoin | Document |
+| Need | Document |
 | --- | --- |
-| Compiler le projet et lancer les contrôles | [Démarrage et vérifications](../README.md#getting-started) |
-| Lancer l'image du noyau et vérifier affichage et saisie | [Démarrage BIOS, console et diagnostics](./boot.md) |
-| Placer le code et préparer les prochaines couches | [Architecture des sources](./architecture.md) |
-| Comprendre la structure et les rôles | [Organisation technique](./ORGANIZATION.md) |
-| Préparer et vérifier la Greenlight | [Dossier Greenlight](./greenlights/README.md) |
-| Comprendre les besoins et les choix du projet | [Dossiers EIP](./dossiers/FerrumOS_Dossiers_Complets.md) |
-| Consulter les consignes et la répartition initiale | [Énoncé du suivi](./eip/enonce_suivi1.txt) et [répartition](./eip/repartitions.txt) |
-| Retrouver les livrables et supports d’ouverture | [Objectif complémentaire 1](./greenlights/objectif_complementaire_1/README.md) |
-| Retrouver les supports de présentation | [Présentations](./presentations/FerrumOS_Presentations_Summary.md) |
-| Suivre le travail sur le tas du noyau (objectif 1) | [Tas du noyau](./greenlights/objecitf_obligatoire_1/tas_noyau/README.md), code dans [`libs/ferrum_alloc`](../libs/ferrum_alloc/) et banc dans [`research/heap-allocator`](../research/heap-allocator/README.md) |
-| Contribuer et faire relire une modification | [Guide de contribution](../CONTRIBUTING.md) |
-| Choisir une première contribution et identifier les décisions de l’équipe | [Périmètre des contributions](./greenlights/objectif_complementaire_1/deliverables/contribution_scope.md) |
-| Réutiliser, modifier ou distribuer le code de FerrumOS | [Licence MIT](../LICENSE) et [justification du choix](./greenlights/objectif_complementaire_1/deliverables/license_rationale.md) |
+| Build the project and run the checks | [Getting started and checks](../README.md#getting-started) |
+| Boot the kernel image and check display and input | [BIOS boot, console and diagnostics](./boot.md) |
+| Place code and prepare the next layers | [Source architecture](./architecture.md) |
+| Understand the structure and the roles | [Technical organization](./ORGANIZATION.md) |
+| Prepare and check the Greenlight | [Greenlight folder](./greenlights/README.md) |
+| Understand the project's needs and choices | [EIP dossiers](./dossiers/FerrumOS_Dossiers_Complets.md) |
+| Read the instructions and the initial task split | [Follow-up brief](./eip/enonce_suivi1.txt) and [task split](./eip/repartitions.txt) |
+| Find the deliverables and opening material | [Complementary objective 1](./greenlights/objectif_complementaire_1/README.md) |
+| Find the presentation material | [Presentations](./presentations/FerrumOS_Presentations_Summary.md) |
+| Follow the work on the kernel heap (objective 1) | [Kernel heap](./greenlights/objecitf_obligatoire_1/tas_noyau/README.md), code in [`libs/ferrum_alloc`](../libs/ferrum_alloc/) and benchmark in [`research/heap-allocator`](../research/heap-allocator/README.md) |
+| Contribute and get a change reviewed | [Contribution guide](../CONTRIBUTING.md) |
+| Pick a first contribution and identify the team's decisions | [Contribution scope](./greenlights/objectif_complementaire_1/deliverables/contribution_scope.md) |
+| Reuse, modify or distribute the FerrumOS code | [MIT license](../LICENSE) and [rationale for the choice](./greenlights/objectif_complementaire_1/deliverables/license_rationale.md) |
 
-Le [README racine](../README.md) décrit la compilation du projet dans `src/` et donne les points d’entrée des trois PoC. Les commandes propres à un prototype sont décrites dans son README.
+The [root README](../README.md) describes how to build the project in `src/` and gives the entry points of the three PoCs. Commands specific to a prototype are described in its README.

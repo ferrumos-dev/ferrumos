@@ -6,10 +6,12 @@ Guidance for working in the FerrumOS repository.
 
 FerrumOS is a pedagogical x86_64 operating system written in Rust (Epitech EIP,
 team of 4). The goal is mastery of boot, paging, interrupts, scheduling and kernel
-architecture with minimal `unsafe`. Most project documentation is in **French**;
-code, rustdoc and comments are in **English**. The contributor-facing docs
-(`README.md`, `CONTRIBUTING.md`, `docs/greenlights/objectif_complementaire_1/deliverables/`)
-are in English.
+architecture with minimal `unsafe`. Code, rustdoc, comments and the documentation
+outside `docs/greenlights/` (including the PR template) are in **English**. The
+Greenlight evidence under `docs/greenlights/` is mostly in **French**, except
+`docs/greenlights/objectif_complementaire_1/deliverables/`, which is in English. The
+PDFs in `docs/dossiers/` and `docs/presentations/` stay in French; their Markdown
+summaries are in English.
 
 Development happens in the public repository `ferrumos-dev/ferrumos` (issues, PRs,
 project board). `.github/workflows/sync-epitech.yml` copies every branch to the
@@ -201,7 +203,7 @@ From `docs/greenlights/objectif_complementaire_1/deliverables/CONTRIBUTING.md` a
 
 - Topic branch from `origin/main` (e.g. `docs/windows-setup`); one behavior, correction or decision per PR. Link the issue if there is one.
 - Commit titles: `[TAG] Short description` with `[ADD]` (new code or tests), `[FIX]`, `[DOC]`, `[MOVE]`; merges use `[MERGE]`.
-- Fill the PR template (French): change description, then the verification table (formatting/Clippy, build/tests, QEMU if relevant) with command, result and target. Mention checks you could not run.
+- Fill the PR template: change description, then the verification table (formatting/Clippy, build/tests, QEMU if relevant) with command, result and target. Mention checks you could not run.
 - What to verify per change: docs → follow the steps and open edited links; portable Rust → fmt, Clippy, host tests; boot/input/display → Python boot tests + QEMU smoke test, describe what appeared on screen; PoC/allocator/bench → that component's own checks, naming manifest, target and allocator or scenario.
 - Another team member reviews; the reviewer checks the tests on the revision being merged.
 - Shared kernel interfaces, boot protocol, memory ownership, scheduling policy or a new subsystem need a design issue before implementation.

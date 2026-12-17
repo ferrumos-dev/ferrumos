@@ -1,6 +1,6 @@
-À l'occasion de ce premier suivi, nous vous demanderons d'aborder les points suivants :
-Un pitch de votre projet.
-L'état d'avancement actuel du projet.
-Les objectifs du projet (où vous voulez être dans un an).
-L'organisation de l'équipe.
-Les tâches que chacun d'entre vous s'engage à réaliser d'ici le prochain suivi EIP (prévu en octobre).
+For this first follow-up, we will ask you to cover the following points:
+A pitch of your project.
+The current progress of the project.
+The project goals (where you want to be in one year).
+The team organization.
+The tasks each of you commits to completing before the next EIP follow-up (scheduled for October).

@@ -1,4 +1,4 @@
-elias : UI technique non bas niveau (shell, etc)
-rayan : UI technique mémoire dynamique (gestionnaire de taches/performances dynamique avec mémoire opti et stats cpu gpu ram stockage) IA d'opti
-mathias : technique bas niveau kernel, autre technique
-benj : Technique kernel, bootloader, drivers, compatibilité VM, IA d'opti
+elias: technical UI, not low level (shell, etc.)
+rayan: technical UI for dynamic memory (dynamic task/performance manager with optimized memory and CPU, GPU, RAM, storage stats), optimization AI
+mathias: low-level kernel technical work, other technical work
+benj: kernel technical work, bootloader, drivers, VM compatibility, optimization AI

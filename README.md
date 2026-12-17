@@ -151,7 +151,7 @@ python scripts/boot.py test --timeout 30
 The [project CI](./.github/workflows/kernel.yml) runs host checks, the actual BIOS
 image and QEMU input test, and preserves boot diagnostics. Documentation warnings
 are errors in CI. The image builder and heap crates retain their own manifests
-and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#contrôles-et-preuves)
+and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#checks-and-evidence)
 for the distinction between host tests, QEMU observations and remaining work.
 
 ### Prototype Prerequisites
