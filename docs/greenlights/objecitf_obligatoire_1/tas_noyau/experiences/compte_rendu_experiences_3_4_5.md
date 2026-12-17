@@ -94,6 +94,38 @@ qui est la seule qualité réelle d'un allocateur à pointeur.
 > métadonnées, donc cette capacité **baissera**. C'est le prix à payer, et il
 > faudra l'annoncer et le mesurer.
 
+### 3.4 Ce que cette expérience nous apporte, et comment nous procédons ensuite
+
+**Ce qu'elle nous apporte.**
+
+1. **La condition de survie des autres expériences.** Un tas qui panique en
+   arrivant à sa limite rend toute mesure de limite impossible : le test meurt
+   avant de rendre son résultat. En établissant que le refus est explicite,
+   stable, et sans corruption des blocs déjà servis, cette expérience est ce qui
+   permet aux autres d'aller jusqu'au bout et de rapporter un chiffre.
+2. **Une capacité de référence, donc un prix mesurable.** Les 100 blocs de 1 Kio
+   correspondent exactement aux 102 400 octets du tas. Cette coïncidence dit que
+   l'allocateur à pointeur ne dépense rien en métadonnées, et elle fournit
+   surtout le point de comparaison qui rendra visible le coût de toute structure
+   de données ajoutée par une optimisation.
+3. **La frontière entre une qualité et un défaut.** La reprise est complète, mais
+   seulement après libération totale. La même mesure porte donc la bonne et la
+   mauvaise nouvelle, ce qui évite de présenter l'expérience comme une réussite
+   sans réserve.
+
+**Comment nous procédons ensuite.** Nous la rejouons à chaque modification de
+l'allocateur, avec la capacité comme critère chiffré, et nous annonçons la baisse
+attendue avant de la mesurer plutôt que de la découvrir dans les résultats. Le
+scénario reste à étendre aux tailles hétérogènes, puisqu'une capacité mesurée
+avec des blocs tous identiques ne dit rien du comportement sous tailles
+mélangées.
+
+> Relevé du 12 novembre 2026 : la capacité reste à **100 blocs aux trois tours**,
+> pour les trois allocateurs mis en concurrence. La baisse annoncée juste
+> au-dessus ne s'est donc pas produite sur des blocs de 1 Kio, la liste chaînée
+> logeant ses métadonnées dans les zones libres plutôt que devant chaque bloc
+> servi. Voir la note 06.
+
 ---
 
 ## 4. Expérience 4, cycle de pages
@@ -138,6 +170,33 @@ processus, fuira **12 Kio par plage**.
 L'expérience 5 le confirme indirectement : elle utilise une adresse virtuelle
 différente, et le relevé montre `30887` cadres avant sa boucle de pages et
 `30884` après, soit exactement **3 cadres** consommés une fois pour toutes.
+
+### 4.4 Ce que cette expérience nous apporte, et comment nous procédons ensuite
+
+**Ce qu'elle nous apporte.**
+
+1. **Un étage mis hors de cause.** Le tas repose sur des cadres physiques et sur
+   des traductions d'adresses. Tant que cet étage n'est pas vérifié, une mesure
+   du tas peut être contaminée par une fuite qui se produit en dessous de lui, et
+   attribuée à tort à l'allocateur. Les 30 887 cadres retrouvés à l'identique
+   après 500 cycles retirent cette hypothèse de la table.
+2. **Une fuite chiffrée et bornée, au lieu d'un soupçon.** Les 3 cadres par plage
+   d'adresses virtuelles, soit 12 Kio, sont un coût exact attribué à une cause
+   précise, la construction des tables intermédiaires. Un coût nommé et mesuré
+   peut être assumé ; un coût pressenti bloque une décision.
+3. **La condition dans laquelle ce coût cesse d'être négligeable.** Il est
+   indolore tant que le noyau réutilise les mêmes plages, et il devient une fuite
+   de 12 Kio par plage le jour où de vrais processus en demandent de nouvelles.
+   L'expérience ne se contente pas de mesurer, elle dit à quel moment sa propre
+   conclusion cessera d'être valable.
+
+**Comment nous procédons ensuite.** Ce résultat sort du périmètre de l'allocateur
+et appartient à la gestion de la pagination : il est transmis comme tel plutôt
+que traité ici. Nous le rejouons sur des plages neuves à chaque changement du
+gestionnaire de mémoire virtuelle, et le jour où un espace utilisateur apparaît,
+le choix entre récupérer les tables de pages au démappage et assumer le coût
+devra être tranché et consigné, non pas découvert par une fuite observée en
+fonctionnement.
 
 ---
 
@@ -190,6 +249,38 @@ tâches : il décrémente des compteurs de travail dans des files, sans pile par
 tâche ni changement de contexte. Aucun code utilisateur ne s'exécute réellement
 en parallèle. Cette partie de l'expérience attend que l'ordonnanceur préempte
 pour de vrai.
+
+### 5.4 Ce que cette expérience nous apporte, et comment nous procédons ensuite
+
+**Ce qu'elle nous apporte.** Sa valeur ne tient pas à ce qu'elle démontre, mais à
+ce qu'elle délimite.
+
+1. **Le domaine de validité de tous les autres résultats.** Les expériences 1 à 4
+   mesurent un noyau que rien n'interrompt. Celle-ci dit jusqu'où leurs
+   conclusions tiennent quand le matériel reprend la main, et la réponse est
+   honnête : elles tiennent, dans des conditions faiblement sollicitées.
+2. **Deux angles morts nommés, donc traitables.** 8 interruptions pour 10 200
+   opérations, et un gestionnaire de timer qui ne touche pas au tas. Le scénario
+   réellement dangereux, une interruption qui alloue pendant une allocation en
+   cours, n'est pas testé. Le dire explicitement vaut mieux que de présenter
+   l'absence de blocage comme une preuve d'absence de course, ce qu'elle n'est
+   pas.
+3. **Une limite d'architecture, et non de test.** La partie à plusieurs tâches
+   est déclarée impossible parce que l'ordonnanceur simule les tâches. Ce verdict
+   documente l'état réel du noyau à la date du test, et il désigne ce qu'il faut
+   construire avant de pouvoir reposer la question.
+
+**Comment nous procédons ensuite.** Nous renforçons l'épreuve plutôt que de
+répéter celle-ci : faire allouer le gestionnaire d'interruption dans un test
+dédié, et augmenter la fréquence du timer pour que les interruptions tombent
+réellement pendant les sections critiques. La moitié à plusieurs tâches reste en
+attente d'un changement de contexte véritable, et sera rejouée le jour où
+l'ordonnanceur préempte.
+
+> Évolution depuis : le noyau intégré programme son timer à environ 100 Hz,
+> contre environ 18 Hz dans ce prototype, et expose son total de ticks dans le
+> relevé `stats` mesuré en décembre 2026. La première nuance ci-dessus se
+> traitera donc sur la base commune, et non sur ce prototype.
 
 ---
 
