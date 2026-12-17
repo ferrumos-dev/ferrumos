@@ -100,6 +100,8 @@ fn write_uptime<W: Write + ?Sized>(uptime: Option<Uptime>, out: &mut W) -> fmt::
 }
 
 fn write_heap<W: Write + ?Sized>(snapshot: &KernelSnapshot, out: &mut W) -> fmt::Result {
+    // Both heap lines report unavailable together, so the report keeps the
+    // same number of lines whether or not the measurement succeeded.
     let Some(heap) = snapshot.memory else {
         write_label(out, "heap")?;
         writeln!(out, "{UNAVAILABLE}")?;
@@ -115,12 +117,15 @@ fn write_heap<W: Write + ?Sized>(snapshot: &KernelSnapshot, out: &mut W) -> fmt:
         heap.heap_capacity_bytes()
     )?;
     match heap.usage_permille() {
+        // Parts per thousand split into a percentage with one decimal.
         Some(permille) => writeln!(
             out,
             " ({}.{} %)",
             permille / PERMILLE_PER_PERCENT,
             permille % PERMILLE_PER_PERCENT
         )?,
+        // A heap with no capacity has no share to show, so the line ends after
+        // the byte counts rather than claiming a percentage.
         None => writeln!(out)?,
     }
 

@@ -29,6 +29,8 @@ impl MemorySnapshot {
     /// Returns `None` if `heap_used_bytes` exceeds `heap_capacity_bytes`.
     /// A capacity and usage of zero form a valid empty sample.
     pub const fn new(heap_capacity_bytes: u64, heap_used_bytes: u64) -> Option<Self> {
+        // Reject an incoherent pair here, so the subtraction in
+        // heap_free_bytes can never underflow afterwards.
         if heap_used_bytes > heap_capacity_bytes {
             return None;
         }
@@ -69,12 +71,18 @@ impl MemorySnapshot {
         if self.heap_capacity_bytes == 0 {
             return None;
         }
+        // An empty heap is the only one allowed to report a zero share, so it
+        // returns before the rounding below could produce that same value.
         if self.heap_used_bytes == 0 {
             return Some(0);
         }
+        // Widening keeps the multiplication exact for a capacity close to the
+        // integer limit; the division then brings the share back under 1000.
         let used = self.heap_used_bytes as u128;
         let capacity = self.heap_capacity_bytes as u128;
         let share = (used * PERMILLE / capacity) as u16;
+        // Lift a share that rounded down to nothing, so a heap holding at
+        // least one byte never reads as empty.
         Some(if share == 0 { 1 } else { share })
     }
 }

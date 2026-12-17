@@ -127,6 +127,8 @@ impl Uptime {
     /// Elapsed time split into readable units.
     pub const fn parts(&self) -> UptimeParts {
         let seconds = self.seconds();
+        // Hours are not wrapped at twenty-four: an uptime longer than a day
+        // keeps counting hours instead of restarting at zero.
         UptimeParts {
             hours: seconds / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR),
             minutes: (seconds / SECONDS_PER_MINUTE) % MINUTES_PER_HOUR,
