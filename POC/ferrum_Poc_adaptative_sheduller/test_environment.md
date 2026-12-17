@@ -129,4 +129,4 @@ cargo test --no-default-features --features heap-bump
 ```
 
 Expected with the November baseline: 3 rule violations (exp1 exhaustions,
-exp2 iterations and used bytes). See docs/greenlights/objecitf_obligatoire_1/tas_noyau/09_integration.md.
+exp2 iterations and used bytes). See docs/greenlights/mandatory_objective_1/kernel_heap/09_integration.md.

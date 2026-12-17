@@ -151,7 +151,7 @@ def digest(news, errors, sources_count, first_run_ids):
         lines += ["", "## Sources injoignables", ""]
         lines += [f"- {source['id']} : {error}" for source, error in errors]
     lines += ["", "Rappel : chaque nouveauté lue donne une entrée dans "
-              "docs/greenlights/objecitf_obligatoire_1/tas_noyau/03_journal_veille.md, avec une conclusion (même « rien à faire »)."]
+              "docs/greenlights/mandatory_objective_1/kernel_heap/03_watch_log.md, avec une conclusion (même « rien à faire »)."]
     return "\n".join(lines) + "\n"
 
 

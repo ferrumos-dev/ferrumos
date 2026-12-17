@@ -1,7 +1,7 @@
 # Heap allocator research (objective 1)
 
 Decision prototype and exploration prototype for the FerrumOS kernel heap.
-Documents and results: [`docs/greenlights/objecitf_obligatoire_1/tas_noyau/`](../../docs/greenlights/objecitf_obligatoire_1/tas_noyau/README.md).
+Documents and results: [`docs/greenlights/mandatory_objective_1/kernel_heap/`](../../docs/greenlights/mandatory_objective_1/kernel_heap/README.md).
 
 | Path | Content |
 |---|---|

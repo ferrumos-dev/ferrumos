@@ -23,7 +23,7 @@
 
 ---
 
-For the Greenlight follow-up, see the [document index](./greenlights/README.md). The [contribution rules](../CONTRIBUTING.md) say where to document a change and how to attach its evidence. The scheduling proposed for the shared kernel is described in the [priority scheduling sheet](./greenlights/objecitf_obligatoire_1/ordonnancement_a_priorites.md). The split and historical milestones of the first follow-up are below.
+For the Greenlight follow-up, see the [document index](./greenlights/README.md). The [contribution rules](../CONTRIBUTING.md) say where to document a change and how to attach its evidence. The scheduling proposed for the shared kernel is described in the [priority scheduling sheet](./greenlights/mandatory_objective_1/priority_scheduling.md). The split and historical milestones of the first follow-up are below.
 
 ## 1. Project pitch
 
