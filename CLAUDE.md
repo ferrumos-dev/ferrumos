@@ -6,7 +6,7 @@ Guidance for working in the FerrumOS repository.
 
 FerrumOS is a pedagogical x86_64 operating system written in Rust (Epitech EIP,
 team of 4). The goal is mastery of boot, paging, interrupts, scheduling and kernel
-architecture with minimal `unsafe`. Most project documentation is in **French**;
+architecture with minimal `unsafe`. Write all project documentation in **English**. Preserve historical evidence and identifiers. Source
 code, rustdoc and comments are in **English**. The contributor-facing docs
 (`README.md`, `CONTRIBUTING.md`, `docs/greenlights/objectif_complementaire_1/deliverables/`)
 are in English.
@@ -205,7 +205,7 @@ From `docs/greenlights/objectif_complementaire_1/deliverables/CONTRIBUTING.md` a
 - What to verify per change: docs → follow the steps and open edited links; portable Rust → fmt, Clippy, host tests; boot/input/display → Python boot tests + QEMU smoke test, describe what appeared on screen; PoC/allocator/bench → that component's own checks, naming manifest, target and allocator or scenario.
 - Another team member reviews; the reviewer checks the tests on the revision being merged.
 - Shared kernel interfaces, boot protocol, memory ownership, scheduling policy or a new subsystem need a design issue before implementation.
-- Record structural choices in `docs/greenlights/objecitf_obligatoire_2/md/registre_decisions.md` (ADR: date `YYYY-MM-DD`, status `Proposée`/`Acceptée`/`Remplacée`, at least two options on the same criteria; never delete a superseded entry). ADR-001 to ADR-003 exist.
+- Record structural choices in `docs/greenlights/objecitf_obligatoire_2/md/registre_decisions.md` (ADR: date `YYYY-MM-DD`, status `Proposed`/`Accepted`/`Superseded`, at least two options on the same criteria; never delete a superseded entry). ADR-001 to ADR-003 exist.
 
 Where documentation goes:
 

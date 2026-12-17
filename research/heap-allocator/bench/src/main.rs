@@ -81,13 +81,10 @@ fn opt<T: std::fmt::Display>(v: Option<T>) -> String {
 
 fn markdown(rows: &[Row]) -> String {
     let mut s = String::new();
+    let _ = writeln!(s, "### Correctness and reuse (deterministic values)\n");
     let _ = writeln!(
         s,
-        "### Correction et réutilisation (grandeurs déterministes)\n"
-    );
-    let _ = writeln!(
-        s,
-        "| Allocateur | exp1 erreurs | exp1 épuisements | exp1 × 6 graines : erreurs / épuisements | exp2 itérations | exp2 `used` | exp3 capacité (3 tours) | changement de profil : 64 o puis 1 Kio | long_run : refus / 100 000 | long_run : fragmentation max | erreurs (toutes) |"
+        "| Allocator | exp1 errors | exp1 exhaustions | exp1 × 6 seeds: errors / exhaustions | exp2 iterations | exp2 `used` | exp3 capacity (3 rounds) | profile change: 64 B then 1 KiB | long_run: refusals / 100,000 | long_run: max fragmentation | errors (all) |"
     );
     let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|---|---|");
     for r in rows {
@@ -99,7 +96,7 @@ fn markdown(rows: &[Row]) -> String {
             + r.long_run.errors;
         let _ = writeln!(
             s,
-            "| {} | {} | {} | {} / {:?} | {} | {} | {:?} | {} puis {} | {} | {} | {} |",
+            "| {} | {} | {} | {} / {:?} | {} | {} | {:?} | {} then {} | {} | {} | {} |",
             r.kind.name(),
             r.exp1.errors,
             r.exp1.exhaustions,
@@ -121,12 +118,12 @@ fn markdown(rows: &[Row]) -> String {
 
     let _ = writeln!(
         s,
-        "\n### Coût par opération sur l'hôte (ns, médiane de {} exécutions)\n",
+        "\n### Cost per operation on the host (ns, median of {} runs)\n",
         timing::RUNS
     );
     let _ = writeln!(
         s,
-        "| Allocateur | exp1 p50 | exp1 p99 | exp1 max | exp1 moyenne | long_run p50 | long_run p99 | long_run max | long_run moyenne | changement de profil : 1re alloc 1 Kio |"
+        "| Allocator | exp1 p50 | exp1 p99 | exp1 max | exp1 mean | long_run p50 | long_run p99 | long_run max | long_run mean | profile change: 1st 1 KiB alloc |"
     );
     let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|---|");
     for r in rows {
@@ -145,7 +142,7 @@ fn markdown(rows: &[Row]) -> String {
             b.max_ns,
             b.mean_ns,
             if r.phase_change_first_large_ns == 0 {
-                "refusée".to_string()
+                "refused".to_string()
             } else {
                 r.phase_change_first_large_ns.to_string()
             }

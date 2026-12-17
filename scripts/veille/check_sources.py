@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
-"""Veille automatique (objectif 1) : ce qui a changé dans les sources suivies.
+"""Check tracked sources for new releases, commits and feed entries.
 
-Lit scripts/veille/sources.json, interroge chaque source (crates.io, GitHub,
-flux RSS/Atom), compare avec l'état précédent et écrit un digest Markdown
-des nouveautés, groupé par responsable.
+Read scripts/veille/sources.json and group new items by owner. The first run
+records the initial state. Later runs update the JSON state and write Markdown.
 
     python3 scripts/veille/check_sources.py --state veille-state.json --digest digest.md
 
-- --state  : fichier JSON de l'état précédent (créé s'il n'existe pas, puis mis à jour).
-- --digest : digest Markdown des nouveautés.
-- --webhook URL (ou variable DISCORD_WEBHOOK_VEILLE) : poste aussi le digest
-  sur un salon Discord de l'équipe.
-
-Aucune dépendance hors bibliothèque standard. GITHUB_TOKEN est utilisé s'il
-est défini (limite de débit plus haute en CI). Code de sortie 0 même si une
-source est injoignable : l'erreur est signalée dans le digest.
+Use --webhook or DISCORD_WEBHOOK_VEILLE to publish to the team channel.
+GITHUB_TOKEN increases the GitHub API rate limit in CI. An unreachable source
+is reported in the digest so that other sources can still be checked.
 """
 
 import argparse
@@ -130,28 +124,28 @@ def check(sources, state):
 
 def digest(news, errors, sources_count, first_run_ids):
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    lines = [f"# Veille FerrumOS du {today}", ""]
-    lines.append(f"{sources_count} sources vérifiées, {sum(len(i) for _, i in news)} nouveautés.")
+    lines = [f"# FerrumOS research watch for {today}", ""]
+    lines.append(f"{sources_count} sources checked, {sum(len(i) for _, i in news)} new items.")
     lines.append("")
     if not news:
-        lines.append("Rien de nouveau depuis le dernier passage.")
+        lines.append("No new items since the last run.")
     by_owner = {}
     for source, items in news:
         by_owner.setdefault(source["owner"], []).append((source, items))
     for owner in sorted(by_owner):
-        lines += ["", f"## Pour {owner}", ""]
+        lines += ["", f"## Updates for {owner}", ""]
         for source, items in by_owner[owner]:
             lines.append(f"**{source['id']}** ({source['area']}) : {source['why']}")
             for item in items:
                 lines.append(f"- {item['date']} [{item['title']}]({item['url']})")
             lines.append("")
     if first_run_ids:
-        lines += ["", "Sources ajoutées (état initial enregistré) : " + ", ".join(first_run_ids)]
+        lines += ["", "New sources with initial state saved: " + ", ".join(first_run_ids)]
     if errors:
-        lines += ["", "## Sources injoignables", ""]
+        lines += ["", "## Unreachable sources", ""]
         lines += [f"- {source['id']} : {error}" for source, error in errors]
-    lines += ["", "Rappel : chaque nouveauté lue donne une entrée dans "
-              "docs/greenlights/objecitf_obligatoire_1/tas_noyau/03_journal_veille.md, avec une conclusion (même « rien à faire »)."]
+    lines += ["", "Record each item you review in "
+              "docs/greenlights/objecitf_obligatoire_1/tas_noyau/03_journal_veille.md, including the decision to take no action when appropriate."]
     return "\n".join(lines) + "\n"
 
 
@@ -188,7 +182,7 @@ def main(argv=None):
         try:
             post_discord(args.webhook, text)
         except Exception as exc:
-            print(f"Discord: envoi impossible ({exc})", file=sys.stderr)
+            print(f"Discord: delivery failed ({exc})", file=sys.stderr)
     return 0
 
 

@@ -1,83 +1,83 @@
-# Registre des décisions techniques
+# Technical decision log
 
-Consigner une décision au moment de sa validation. Pour chaque entrée, garder le contexte, les options réellement étudiées, les conséquences et les preuves. Une proposition conserve ce statut jusqu’à l’arbitrage de l’équipe.
+Record each decision when the team approves it. Keep the context, options actually considered, consequences and evidence in each entry. A proposal retains that status until the team decides.
 
-| Sujet | Statut | Proposition et alternative à comparer | Preuve à joindre après arbitrage |
+| Topic | Status | Proposal and alternatives | Evidence to attach after the decision |
 | --- | --- | --- | --- |
-| Architecture du noyau | Proposée | Monolithique modulaire pour intégrer les PoC. Micronoyau pour déplacer des services derrière des frontières de protection. | [Note de décision](../pdf/01_FerrumOS_Note_de_decision.pdf), choix daté, coût accepté et schéma mis à jour |
-| Politique de sélection | Proposée | Priorités fixes et FIFO à priorité égale. Comparer le quantum par priorité et le calcul adaptatif. | [Spécification et scénarios S01 à S07](../../objecitf_obligatoire_1/ordonnancement_a_priorites.md), résultats et politique retenue |
-| Allocateur du tas noyau | Proposée | Liste chaînée triée par adresse avec fusion (A). Comparée au bump existant, aux blocs fixes avec et sans récupération (B, B′) et à TLSF, selon les critères C1 à C7. | [Note de décision](../../objecitf_obligatoire_1/tas_noyau/08_note_decision.md), [mesures](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md), [preuve d’intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md), PR relue et exécution CI |
-| Validation en CI | Proposée | Contrôles séparés pour qualité, compilation et QEMU. Comparer avec la validation limitée à la compilation des PoC. | [Plan CI](./ci_cd.md), lien des exécutions nominale et en échec, conditions de fusion |
+| Kernel architecture | Proposed | A modular monolithic kernel to integrate the PoCs. A microkernel to move services behind protection boundaries. | [Decision brief](../pdf/01_FerrumOS_Note_de_decision.pdf), dated decision, accepted cost and updated diagram |
+| Task selection policy | Proposed | Fixed priorities with FIFO ordering for ties. Compare a per-priority time quantum with adaptive calculation. | [Specification and scenarios S01 to S07](../../objecitf_obligatoire_1/ordonnancement_a_priorites.md), results and selected policy |
+| Kernel heap allocator | Proposed | An address-ordered linked list with coalescing (A). Compare against the existing bump allocator, fixed blocks with and without reclamation (B′ and B respectively) and TLSF using criteria C1 to C7. | [Decision brief](../../objecitf_obligatoire_1/tas_noyau/08_note_decision.md), [measurements](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md), [integration evidence](../../objecitf_obligatoire_1/tas_noyau/09_integration.md), reviewed PR and CI run |
+| CI validation | Proposed | Separate quality, build and QEMU checks. Compare with validation limited to compiling the PoCs. | [CI plan](./ci_cd.md), links to passing and failing runs, merge conditions |
 
-## Entrées
+## Entries
 
-### ADR-002 · Allocateur du tas noyau
+### ADR-002 · Kernel heap allocator
 
-- 2026-11-12 · Proposée, à valider en réunion d’équipe et en revue de PR
-- Contexte. Avec l’allocateur bump, l’expérience 2 s’arrête à 99 itérations sur 10 000 : la mémoire libérée n’est réutilisée que lorsque tout est libéré. [Caractérisation et critères C1 à C7](../../objecitf_obligatoire_1/tas_noyau/01_caracterisation_probleme.md), fixés avant la mesure des candidats.
-- Options. Bump (référence), A liste chaînée avec fusion, B blocs fixes, B′ blocs fixes avec récupération, TLSF en exploration. Mêmes scénarios sur l’hôte et sous QEMU, trois exécutions chacune.
-- Option choisie. A. A et B′ atteignent tous les seuils ; A est retenu pour son pire cas (22–77 ns contre 243–343 µs verrou tenu pour B′), le refus des doubles libérations et sa taille.
-- Conséquences acceptées. Coût en O(nombre de trous), granularité de 16 o, code maison avec des blocs `unsafe` à relire, verrou sans masquage des interruptions.
-- Fichiers. `libs/ferrum_alloc/src/linked_list.rs`, `POC/ferrum_Poc_adaptative_sheduller/src/allocator.rs` (feature Cargo `heap-linked-list` par défaut).
-- Preuves. [Mesures](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md) et [intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md). Lien de PR, révision fusionnée et exécution CI à renseigner après revue.
-- Réexamen. p99 de `long_run` au-dessus de 500 ns, fragmentation au-dessus de 500 ‰, ou contention révélée par un vrai changement de contexte.
+- 2026-11-12 · Proposed, pending a team meeting and PR review.
+- With the bump allocator, experiment 2 stops after 99 of 10,000 iterations because it can reuse freed memory only after all allocations have been released. The team defined the [problem and criteria C1 to C7](../../objecitf_obligatoire_1/tas_noyau/01_caracterisation_probleme.md) before measuring the candidates.
+- The options were the bump allocator (baseline), a linked list with coalescing (A), fixed blocks (B), fixed blocks with reclamation (B′) and an exploratory TLSF design. The same scenarios ran on the host and in QEMU, three times each.
+- Both A and B′ meet every threshold. The proposal favors A for its worst-case lock hold time (22-77 ns versus 243-343 µs for B′), double-free rejection and size.
+- Accepted costs include O(number of holes) operations, 16-byte granularity, custom code with `unsafe` blocks to review and a lock that leaves interrupts unmasked.
+- The affected files are `libs/ferrum_alloc/src/linked_list.rs` and `POC/ferrum_Poc_adaptative_sheduller/src/allocator.rs` (default Cargo feature `heap-linked-list`).
+- See the [measurements](../../objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md) and [integration evidence](../../objecitf_obligatoire_1/tas_noyau/09_integration.md). Add the PR link, merged revision and CI run after review.
+- Revisit if the `long_run` p99 exceeds 500 ns, fragmentation exceeds 500 ‰ or a real context switch reveals contention.
 
-### ADR-003 · Démarrage BIOS et pilotes du projet commun
+### ADR-003 · BIOS boot and drivers for the shared project
 
-- 2026-11-16 · Proposée, implémentée sur la branche de travail et à relire en équipe.
-- Contexte. Le projet commun sous `src/` doit produire sa propre image et fournir affichage et saisie, avec des modules réutilisables pour le shell et le noyau.
-- Options examinées. Reprendre la chaîne `bootloader 0.9`/VGA des PoC, ou utiliser `bootloader 0.11.15` avec son ABI framebuffer. Les critères sont la séparation des responsabilités, la maîtrise des versions et la possibilité de tester les pilotes sur l'hôte puis dans l'image réelle.
-- Choix implémenté. `bootloader_api 0.11.15` dans le noyau compilé avec Rust `1.94.0`, et `bootloader 0.11.15` dans un constructeur d'image hôte isolé, épinglé sur `nightly-2026-03-07`. Le framebuffer et les événements clavier sont exposés par les pilotes ; une ligne UTF-8 de capacité fixe prépare leur utilisation par le shell.
-- Conséquences. Deux chaînes Rust à préparer, interface de boot à maintenir avec des versions identiques, clavier PS/2 scruté sur un seul CPU avec les interruptions désactivées. Le test couvre BIOS/QEMU ; ni l'UEFI ni le matériel réel ne sont validés. La scrutation occupe le CPU jusqu'à l'intégration des IRQ.
-- Fichiers. `src/main.rs`, `src/boot/`, `src/arch/x86_64/`, `src/drivers/`, `tools/image-builder/`, `scripts/boot.py` et `.github/workflows/kernel.yml`.
-- Preuves. Tests hôte des pilotes et de la ligne ; `python scripts/boot.py test --timeout 30` sur l'image intégrée, avec marqueurs série, saisie/correction PS/2 et capture framebuffer non uniforme. Joindre le `summary.json`, les journaux et la révision de la PR. [Protocole et limites](../../../boot.md#contrôles-et-preuves).
-- Réexamen. Intégration du timer/IRQ et de l'ordonnanceur, besoin de plusieurs CPU, nouveau protocole de boot ou exigences dépassant la console initiale.
+- 2026-11-16 · Proposed and implemented on the working branch, pending team review.
+- The shared project under `src/` needs its own image, display and input, with reusable modules for the shell and kernel.
+- The team considered reusing the PoCs' `bootloader 0.9`/VGA setup or adopting `bootloader 0.11.15` with its framebuffer ABI. The criteria were separation of responsibilities, version control and the ability to test drivers on the host and then in the actual image.
+- The implementation uses `bootloader_api 0.11.15` in the kernel built with Rust `1.94.0` and `bootloader 0.11.15` in a separate host image builder pinned to `nightly-2026-03-07`. Drivers expose the framebuffer and keyboard events. A fixed-capacity UTF-8 line buffer prepares input for the shell.
+- This requires two Rust toolchains and matching boot interface versions. A single CPU polls the PS/2 keyboard with interrupts disabled. Testing covers BIOS in QEMU. UEFI and physical hardware remain unverified. Polling occupies the CPU until IRQ integration.
+- The affected paths are `src/main.rs`, `src/boot/`, `src/arch/x86_64/`, `src/drivers/`, `tools/image-builder/`, `scripts/boot.py` and `.github/workflows/kernel.yml`.
+- Run host tests for the drivers and line buffer, then `python scripts/boot.py test --timeout 30` on the integrated image. Check serial markers, PS/2 input and correction, and a nonuniform framebuffer capture. Attach `summary.json`, logs and the PR revision. See the [protocol and limitations](../../../boot.md).
+- Revisit when integrating the timer, IRQs and scheduler, or if the project needs multiple CPUs, a new boot protocol or features beyond the initial console.
 
-## Modèle d’entrée
-
-```markdown
-### Titre de la décision
-
-- Date et statut
-- Contexte et problème
-- Options examinées et comparaison selon les mêmes critères
-- Option choisie et raison
-- Conséquences acceptées et condition de réexamen
-- Liens vers le schéma, la PR et les tests concernés
-```
-
-Pour une décision révisée, conserver l’entrée initiale. Ajouter la décision qui la remplace et le fait ou la mesure qui justifie le changement.
-
-## Rédiger et utiliser une décision dans une PR
-
-Écrire l’entrée dans ce registre au moment où la PR introduit le choix. Reprendre son identifiant dans la description de la PR et dans la stratégie de tests. Utiliser une date `AAAA-MM-JJ`, le statut `Proposée`, `Acceptée` ou `Remplacée` et au moins deux options évaluées sur les mêmes critères. Indiquer le fichier touché, la preuve à obtenir et les conditions qui justifieraient une révision.
-
-### Exemple à adapter pour la politique de priorité
-
-Dans `docs/greenlights/objecitf_obligatoire_2/md/registre_decisions.md`, ajouter une entrée comme celle-ci lorsque l’équipe ouvre la discussion. Compléter la date, le statut et les liens dès qu’une décision ou un résultat est disponible.
+## Entry template
 
 ```markdown
-### ADR-001 · Règle de choix de la prochaine tâche
+### Decision title
 
-- Date à renseigner lors de la revue
-- Statut proposé
-- Contexte. Le PoC adaptatif simule la progression des tâches.
-- Option A. Priorité fixe, ordre FIFO à priorité égale.
-- Option B. Priorité par niveau avec un quantum pour départager les tâches de même niveau.
-- Critères. Ordre observé, attente maximale et coût de la sélection.
-- Proposition. A, pour tester un contrat déterministe à partir de séquences d’événements.
-- Contrepartie. Une charge haute continue peut retarder les tâches basses.
-- Fichier. POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs, pour lire le simulateur.
-- Preuves. S01 à S06 sur le sélecteur portable, puis S07 sur l’image intégrée.
-- Liens. Issue, PR, révision, journal et schéma à renseigner après validation.
-- Réexamen. Attente mesurée incompatible avec le besoin du shell ou des tâches de fond.
+- Date and status
+- Context and problem
+- Options evaluated against the same criteria
+- Selected option and rationale
+- Accepted consequences and conditions for review
+- Links to the diagram, PR and relevant tests
 ```
 
-### Transformer le choix en vérifications de code
+When revising a decision, retain the original entry. Add its replacement and identify the fact or measurement that justifies the change.
 
-Associer chaque règle à une observation distincte. La règle « priorité haute d’abord » correspond à S02 et à l’identifiant retourné. La règle FIFO correspond à S03 et S04, avec l’ordre avant et après cession ou réveil. La preuve d’une exécution CPU correspond à S07 et à une trace de bascule. Relier les scénarios à la PR et préciser le périmètre de chaque preuve.
+## Recording and using a decision in a PR
 
-Pour relever la révision et vérifier les fichiers avant revue, lancer depuis la racine du dépôt.
+Add the entry to this log when a PR introduces the choice. Reference its ID in the PR description and test strategy. Use a `YYYY-MM-DD` date and the status `Proposed`, `Accepted` or `Superseded`. Compare at least two options using the same criteria. Identify the affected file, required evidence and conditions that would justify reconsideration.
+
+### Example to adapt for the priority policy
+
+Add an entry like this to `docs/greenlights/objecitf_obligatoire_2/md/registre_decisions.md` when the team opens the discussion. Fill in the date, status and links as decisions and results become available.
+
+```markdown
+### ADR-001 · Selecting the next task
+
+- Enter the review date.
+- Proposed
+- The adaptive PoC simulates task progress.
+- Option A uses fixed priorities and FIFO ordering for ties.
+- Option B uses priority levels and a time quantum for tasks at the same level.
+- Compare observed order, maximum wait and selection cost.
+- Choose A to test a deterministic contract with event sequences.
+- A sustained high-priority load can delay low-priority tasks.
+- See the simulator in POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs.
+- Run S01 to S06 on the portable selector, then S07 on the integrated image.
+- Add the issue, PR, revision, log and diagram links after validation.
+- Revisit if measured waits exceed shell or background task requirements.
+```
+
+### Turning a decision into code checks
+
+Associate each rule with a distinct observation. S02 checks the highest-priority-first rule through the returned ID. S03 and S04 check FIFO order before and after a yield or wake-up. S07 requires a context-switch trace to demonstrate CPU execution. Link the scenarios to the PR and state what each piece of evidence covers.
+
+Run these commands from the repository root to record the revision and check the files before review.
 
 ```sh
 git rev-parse HEAD
@@ -85,4 +85,4 @@ git diff --check
 git diff -- 'docs/greenlights/objecitf_obligatoire_2/md/registre_decisions.md'
 ```
 
-**Critère de revue.** Le relecteur peut relier la règle retenue à un fichier, une modification et un scénario d’acceptation. Lorsqu’une mesure ou un test motive un changement, conserver les deux entrées et relier la preuve à la décision qui remplace l’ancienne.
+**Review criterion.** The reviewer can trace the selected rule to a file, change and acceptance scenario. If a measurement or test motivates a change, keep both entries and link the evidence to the superseding decision.

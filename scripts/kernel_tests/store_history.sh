@@ -33,16 +33,16 @@ fi
 cd "$WORK"
 if [[ ! -f README.md ]]; then
     cat > README.md <<'EOF'
-# Résultats des tests noyau (QEMU)
+# QEMU kernel test results
 
-Branche alimentée automatiquement par la CI (`.github/workflows/kernel-tests.yml`)
-à chaque push sur `main`. Ne pas modifier à la main.
+CI updates this branch automatically (`.github/workflows/kernel-tests.yml`)
+on every push to `main`. Keep manual edits out of this branch.
 
-- `runs/<date>_<commit>/` : résultats complets de chaque exécution
-- `history.csv` : une ligne par mesure et par exécution, pour suivre l'évolution
-- `latest.json` : dernier run, sert de point de comparaison au run suivant
+- `runs/<date>_<commit>/` contains the complete results for each run.
+- `history.csv` tracks one row per measurement per run.
+- `latest.json` stores the latest run for the next comparison.
 
-Voir `docs/greenlights/objecitf_obligatoire_2/md/automatisation_tests_qemu.md` sur la branche principale.
+See `docs/greenlights/objecitf_obligatoire_2/md/automatisation_tests_qemu.md` on the main branch.
 EOF
 fi
 

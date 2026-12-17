@@ -1,37 +1,37 @@
-# Normes Rust et qualité du code
+# Rust standards and code quality
 
-**Convention T16 · Rust, documentation et revue de code**
+**T16 conventions · Rust, documentation and code review**
 
-Appliquer ces conventions à toute modification Rust. Les exemples des PoC et de `ferrumos-kernel-core` illustrent les contrats, les tests unitaires et l’intégration matérielle.
+Apply these conventions to every Rust change. Examples from the PoCs and `ferrumos-kernel-core` illustrate contracts, unit tests and hardware integration.
 
-## Règles de code
+## Coding rules
 
-| Sujet | Règle | Point à vérifier en revue |
+| Topic | Rule | What to check in review |
 | --- | --- | --- |
-| Formatage | Utiliser `rustfmt` avec la version Rust retenue pour le projet. Garder les réglages par défaut tant qu’un besoin commun ne justifie pas de configuration. | Le contrôle de formatage passe. Les corrections de style restent limitées aux fichiers concernés. |
-| Noms et interfaces | Utiliser `snake_case` pour les fonctions et modules, `UpperCamelCase` pour les types et traits et `SCREAMING_SNAKE_CASE` pour les constantes. Donner aux types le nom du concept représenté, par exemple `TaskId`. | Chaque élément public a un usage identifié. Les unités et les cas d’erreur sont lisibles. |
-| Dépendances | Garder la bibliothèque portable en `no_std`, sans `unsafe`. Les adaptateurs possèdent les détails matériels. Justifier toute nouvelle dépendance par son usage, son support de la cible et son coût de maintenance. | La logique de sélection et les contrats restent testables sur l’hôte. Les types propres au matériel restent dans la couche d’intégration. |
-| Erreurs et invariants | Utiliser `Result` pour une erreur que l’appelant doit traiter. Réserver `Option` à une absence attendue, comme la sélection dans une file vide. Documenter le traitement des erreurs et les hypothèses de concurrence. | Vérifier que les erreurs laissent l’état cohérent. Pour le chemin timer, identifier la responsabilité de l’acquittement et celle de la synchronisation. |
-| Code bas niveau | Encadrer les opérations `unsafe` nécessaires à l’intégration matérielle par de petites interfaces. Consigner l’invariant dans un commentaire `SAFETY` à chaque bloc et documenter la section `Safety` d’une fonction `unsafe` publique. | Le relecteur peut identifier qui établit les préconditions et quand elles cessent d’être vraies. |
-| Documentation | Mettre à jour les contrats publics et les exemples avec le changement. Relier une décision structurante au schéma ou à sa fiche de décision. | Le lecteur trouve le comportement en cas normal, les limites et la commande de vérification. |
+| Formatting | Use `rustfmt` with the project's chosen Rust version. Keep the defaults until a shared need justifies custom settings. | The formatting check passes. Style fixes stay within the affected files. |
+| Names and interfaces | Use `snake_case` for functions and modules, `UpperCamelCase` for types and traits and `SCREAMING_SNAKE_CASE` for constants. Name types after the concepts they represent, such as `TaskId`. | Each public item has a clear use. Units and error cases are easy to find. |
+| Dependencies | Keep the portable library `no_std` and free of `unsafe` code. Adapters handle hardware details. Justify each new dependency in terms of its purpose, target support and maintenance cost. | Selection logic and contracts remain testable on the host. Hardware-specific types stay in the integration layer. |
+| Errors and invariants | Use `Result` for errors the caller must handle. Reserve `Option` for expected absence, such as selection from an empty queue. Document error handling and concurrency assumptions. | Errors leave the state consistent. On the timer path, identify who handles acknowledgment and synchronization. |
+| Low-level code | Wrap `unsafe` operations needed for hardware integration in small interfaces. Record the invariant in a `SAFETY` comment at each block and include a `Safety` section for each public `unsafe` function. | The reviewer can identify who establishes the preconditions and when they cease to hold. |
+| Documentation | Update public contracts and examples alongside the change. Link architectural decisions to the relevant diagram or decision record. | Readers can find normal behavior, limitations and the verification command. |
 
-Les conventions de nommage et de documentation s’appuient sur les références Rust. [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/naming.html) · [Rustdoc](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)
+The naming and documentation conventions follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/naming.html) and [Rustdoc guidance](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html).
 
-## Contrôles avant ouverture de la PR
+## Checks before opening a PR
 
-### PoC de référence dans le dépôt
+### Reference PoC in the repository
 
-Exécuter le contrôle de formatage dans `POC/ferrumos_PoC/` avec la chaîne Rust retenue pour le projet.
+Run the formatting check in `POC/ferrumos_PoC/` with the project's Rust toolchain.
 
 ```sh
 cargo fmt -- --check
 ```
 
-Propager le code de sortie de `rustfmt` et de Clippy dans la CI. Valider Clippy avec la cible personnalisée et les options de compilation du PoC, puis ajouter `-D warnings`. Consigner la combinaison validée dans la documentation de build.
+Propagate the exit codes from `rustfmt` and Clippy in CI. Verify Clippy with the PoC's custom target and build options, then add `-D warnings`. Record the verified combination in the build documentation.
 
-### Bibliothèque portable du dossier de preuves
+### Portable library in the evidence directory
 
-Depuis `foundation/` dans le dossier du PoC extrait, avec Rust, `rustfmt` et Clippy installés. Le README de ce workspace confirme les commandes suivantes.
+Run these commands from `foundation/` in the extracted PoC directory with Rust, `rustfmt` and Clippy installed. The workspace README lists the same commands.
 
 ```sh
 cargo fmt --all -- --check
@@ -40,54 +40,54 @@ cargo test --workspace --offline
 cargo clippy --workspace --all-targets --offline -- -D warnings
 ```
 
-`cargo fmt --all` applique les corrections avant de relancer le contrôle. Clippy traite les avertissements comme des erreurs sur la version Rust choisie par l’équipe. Une exception à un lint doit être limitée à l’élément concerné et motivée dans le code ou dans la PR. Les options hors ligne sont adaptées au workspace archivé, qui est sans dépendance externe. Pour un workspace ultérieur, l’étape d’installation des dépendances doit précéder toute vérification hors ligne. [rustfmt](https://github.com/rust-lang/rustfmt) · [Clippy en CI](https://doc.rust-lang.org/clippy/continuous_integration/index.html)
+Use `cargo fmt --all` to apply fixes before rerunning the check. Clippy treats warnings as errors on the Rust version chosen by the team. Limit any lint exception to the affected item and explain it in the code or PR. Offline options work for the archived workspace because it has no external dependencies. In later workspaces, install dependencies before running any offline checks. [rustfmt](https://github.com/rust-lang/rustfmt) · [Clippy in CI](https://doc.rust-lang.org/clippy/continuous_integration/index.html)
 
-## Revue d’une modification
+## Reviewing a change
 
-1. L’auteur explique le comportement modifié, le périmètre de la PR, les commandes exécutées et leurs résultats. Il indique la cible et précise si les résultats viennent de l’hôte, du banc QEMU ou du noyau intégré.
-2. Le relecteur examine le contrat, les erreurs, la durée de vie des ressources et les cas limites. Pour l’ordonnanceur, une sélection de `TaskId` et un changement effectif de contexte sont deux événements distincts. Pour un changement de contrat mémoire, vérifier l’appelant et les tests associés.
-3. L’auteur traite les remarques et ajoute un test quand un nouveau comportement ou une régression le justifie. Une modification du chemin d’intégration matériel exige une preuve sur la cible concernée dès qu’elle est disponible.
-4. Avant fusion, un autre membre approuve la PR et les contrôles requis passent pour la révision à fusionner. L’équipe doit valider cette règle et l’activer selon les possibilités du dépôt. [Protections de branche GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+1. The author describes the behavior change, the scope of the PR, the commands run and their results. Include the target and say whether results came from the host, the QEMU harness or the integrated kernel.
+2. The reviewer checks the contract, errors, resource lifetimes and edge cases. In the scheduler, selecting a `TaskId` and actually switching contexts are separate events. For a memory contract change, check the caller and associated tests.
+3. The author addresses feedback and adds a test when a new behavior or regression warrants it. Changes to the hardware integration path require evidence on the affected target as soon as it is available.
+4. Before merging, another team member approves the PR and all required checks pass on the revision to merge. The team must confirm the rule and enable it where the repository supports it. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-## Bilan de qualité et dette technique
+## Quality assessment and technical debt
 
-Pour le bilan initial et le bilan final, conserver la révision, le PoC ou workspace, la cible, la version Rust, la commande et le journal brut. Relever séparément le nombre d’erreurs de compilation, d’avertissements Clippy et de fichiers signalés par `rustfmt`. Comparer le même périmètre avec les mêmes réglages. Si la chaîne ou les règles changent, consigner ce changement avec le résultat. Une commande masquée ou absente laisse la mesure à renseigner.
+For both the initial and final assessments, keep the revision, PoC or workspace, target, Rust version, command and raw log. Count compiler errors, Clippy warnings and files flagged by `rustfmt` separately. Compare the same scope using identical settings. Record any toolchain or rule changes alongside the result. If a command was skipped or its result suppressed, leave the measurement pending.
 
-| Exemple de dette | Impact | Clôture attendue |
+| Example of technical debt | Impact | What resolves it |
 | --- | --- | --- |
-| Échecs de formatage et de Clippy masqués dans la CI | Un contrôle vert peut cacher un défaut | Sortie de commande propagée et PR de vérification avec un échec visible |
-| Refus d’insertion non traités dans des chemins du simulateur d’ordonnancement | Une tâche peut disparaître de la simulation lorsque la file de destination est pleine | Contrat de saturation, résultat d’erreur et scénario correspondant |
+| CI masks formatting and Clippy failures | A passing check can hide a defect | The command's status propagates and a test PR shows a visible failure. |
+| Some scheduler simulator paths ignore rejected insertions | A task can disappear from the simulation when the destination queue is full. | Define full-queue behavior, return an error and test the scenario. |
 
-Pour chaque dette, consigner l’issue, l’effort estimé et le motif du report. Dans la PR, joindre les résultats de `rustfmt`, de la compilation, des tests et de Clippy. Indiquer les points de revue résolus et les vérifications qui restent à faire.
+For each item, record the issue, estimated effort and reason for deferral. Attach `rustfmt`, build, test and Clippy results to the PR. Identify resolved review comments and outstanding checks.
 
-[Contribuer au dépôt](../../../../CONTRIBUTING.md) · [CI et livraison](./ci_cd.md)
+[Contributing to the repository](../../../../CONTRIBUTING.md) · [Continuous integration and delivery](./ci_cd.md)
 
-## Mise en pratique dans le code FerrumOS
+## Applying the rules in FerrumOS
 
-### Documenter l’accès aux tables de pages
+### Documenting page table access
 
-Dans `POC/ferrumos_PoC/src/memory.rs`, la fonction `init` crée le mapper à partir de la table active. Le point d’appel se trouve dans `src/main.rs`, qui lit l’offset de `BootInfo` avant d’initialiser le tas. La proposition suivante documente les préconditions et rend visibles les opérations qui en dépendent. Elle reprend les mêmes appels et ne change pas le comportement attendu.
+In `POC/ferrumos_PoC/src/memory.rs`, `init` builds a mapper from the active page table. Its caller in `src/main.rs` reads the offset from `BootInfo` before initializing the heap. This proposal documents the preconditions and highlights the operations that depend on them. It keeps the same calls and expected behavior.
 
 ```rust
-/// Construit le mapper pour la table de pages active.
+/// Builds a mapper for the active page table.
 ///
 /// # Safety
-/// `physical_memory_offset` doit mapper la mémoire physique à l'offset donné.
-/// L'appelant garantit l'accès mutable exclusif à la table active tant que
-/// le mapper existe. Initialiser le mapper une seule fois au démarrage.
+/// `physical_memory_offset` must map physical memory at the given offset.
+/// The caller guarantees exclusive mutable access to the active table
+/// for the mapper's lifetime. Initialize the mapper only once at boot.
 pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static> {
-    // SAFETY: le mapping direct et l'exclusivité sont garantis par l'appelant.
+    // SAFETY: The caller guarantees direct mapping and exclusive access.
     let level_4_table = unsafe { active_level_4_table(physical_memory_offset) };
-    // SAFETY: l'offset décrit le mapping physique utilisé par cette table.
+    // SAFETY: The offset describes the physical mapping this table uses.
     unsafe { OffsetPageTable::new(level_4_table, physical_memory_offset) }
 }
 ```
 
-Au site d’appel dans `src/main.rs`, ajouter un commentaire `SAFETY` qui rattache l’offset au `BootInfo` et à l’initialisation unique. Examiner aussi le déréférencement dans `active_level_4_table` et les préconditions de `BootInfoFrameAllocator::init` dans le même fichier. Le relecteur vérifie qu’un second mapper ne peut pas être créé pendant que le premier détient la table. Compiler le PoC avec sa cible, puis redémarrer l’image et vérifier que le tas s’initialise toujours. [Rustdoc](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)
+At the call site in `src/main.rs`, add a `SAFETY` comment connecting the offset to `BootInfo` and one-time initialization. Also review the dereference in `active_level_4_table` and the preconditions of `BootInfoFrameAllocator::init` in the same file. Check that the code cannot create a second mapper while the first holds the table. Compile the PoC for its target, reboot the image and verify that the heap still initializes. [Rustdoc](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)
 
-### Traiter la saturation de la file dans le simulateur
+### Handling a full queue in the simulator
 
-Dans `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`, un retour `false` de `FixedQueue::push` signale une insertion refusée. Le contrat proposé propage l’erreur et conserve la file et le prochain identifiant si l’insertion échoue. Déclarer `SpawnError` au niveau du module, puis mettre à jour `impl Scheduler` et la fonction publique située après le verrou global.
+In `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`, `FixedQueue::push` returns `false` when it rejects an insertion. The proposed contract propagates the error and leaves the queue and next ID unchanged on failure. Declare `SpawnError` at module scope, then update `impl Scheduler` and the public function after the global lock.
 
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,7 +123,7 @@ pub fn spawn(name: &str, task_type: TaskType, work_ticks: u32) -> Result<u32, Sp
 }
 ```
 
-Dans `POC/ferrum_Poc_adaptative_sheduller/src/main.rs`, traiter le résultat de chaque inscription de démarrage. Le bloc suivant montre le cas `desktop`. Le contrat de démarrage doit indiquer si un refus interrompt le boot ou laisse l’image démarrer avec un message de diagnostic.
+In `POC/ferrum_Poc_adaptative_sheduller/src/main.rs`, handle the result of each task registration at boot. This snippet shows the `desktop` case. The boot contract must specify whether a rejection stops boot or lets the image start with a diagnostic message.
 
 ```rust
 if let Err(error) = scheduler::spawn("desktop", scheduler::TaskType::Interactive, 1200) {
@@ -131,11 +131,11 @@ if let Err(error) = scheduler::spawn("desktop", scheduler::TaskType::Interactive
 }
 ```
 
-Dans un test de la méthode, remplir les 16 places, appeler `spawn` une fois de plus et attendre `Err(SpawnError::QueueFull)` avec la même longueur et le même `next_id`. Tester ensuite le refus lorsque `next_id == u32::MAX`. Les transferts entre files dans `tick` et `drain_aged` demandent une règle séparée sur la conservation de la tâche lors d’une saturation. Ces extraits constituent des propositions à compiler et à relire.
+In a method test, fill all 16 slots and call `spawn` once more. Expect `Err(SpawnError::QueueFull)` with the same length and `next_id`. Then test rejection when `next_id == u32::MAX`. Transfers between queues in `tick` and `drain_aged` need a separate rule for retaining the task when the destination is full. These snippets still need compilation and review.
 
-### Vérifier la modification
+### Verifying the change
 
-Depuis la racine du dépôt, cibler le manifest du simulateur pour limiter le formatage aux fichiers de ce PoC. Construire ensuite l’image avec son Makefile existant, sur un environnement équipé selon le README du prototype.
+From the repository root, target the simulator's manifest to limit formatting to the files in this PoC. Then build the image with its existing Makefile in the environment described in the prototype README.
 
 ```sh
 cargo +nightly fmt --manifest-path POC/ferrum_Poc_adaptative_sheduller/Cargo.toml -- --check
@@ -143,4 +143,4 @@ cd POC/ferrum_Poc_adaptative_sheduller
 make build
 ```
 
-Dans la PR, associer chaque changement au fichier, à son invariant et à sa vérification. Faire relire le contrat d’erreur et la précondition `unsafe`. Joindre séparément le résultat de compilation, le scénario de saturation et le contrôle du démarrage.
+In the PR, link each change to its file, invariant and verification step. Ask reviewers to check the error contract and `unsafe` precondition. Attach the build result, full-queue scenario and boot check separately.

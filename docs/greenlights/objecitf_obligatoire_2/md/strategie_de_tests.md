@@ -1,55 +1,55 @@
-# Stratégie de tests et preuves
+# Test strategy and evidence
 
-Valider séparément les contrats de la bibliothèque sur l’hôte, le banc autonome sous QEMU x86_64 et le chemin critique de l’image intégrée. Associer chaque verdict à la révision et à l’environnement testés. Documenter les mesures de performance dans un protocole distinct.
+Verify the library contracts on the host, the standalone harness in QEMU x86_64 and the integrated image's critical path separately. Associate each result with the revision and environment under test. Document performance measurements in a separate protocol.
 
-La matrice définit les contrôles à appliquer selon le périmètre de la PR. Un résultat de formatage, de compilation ou de lint complète la validation fonctionnelle. Conserver les journaux de ces contrôles avec les résultats de tests.
+The matrix defines which checks apply to each PR based on its scope. Formatting, build and lint checks complement functional validation. Keep their logs with the test results.
 
-## Résultats de référence
+## Reference results
 
-La campagne archivée d’octobre 2026 compare `foundation_avant/` à `foundation/`. La variante après optimisation retourne immédiatement `None` si la liste du Round Robin est vide. Les deux variantes réussissent les huit tests sur macOS x86_64 via Rosetta et sur le banc autonome QEMU x86_64. Le banc passe en mode long et exécute les mêmes assertions. Le contrôle négatif déclenche une panique après les huit assertions. Le formatage, la vérification Cargo, Clippy et la compilation de la bibliothèque pour `x86_64-unknown-none` réussissent également dans la campagne de référence.
+The archived October 2026 campaign compares `foundation_avant/` with `foundation/`. The optimized version returns `None` immediately when the round-robin list is empty. Both versions pass all eight tests on macOS x86_64 through Rosetta and on the standalone QEMU x86_64 harness. The harness enters long mode and runs the same assertions. The negative control triggers a panic after the eight assertions. Formatting, Cargo checks, Clippy and the library build for `x86_64-unknown-none` also pass in the reference campaign.
 
-| ID | Module et scénario | Critère d’acceptation | Preuve archivée |
+| ID | Module and scenario | Acceptance criterion | Archived evidence |
 | --- | --- | --- | --- |
-| T01 | Mémoire, relevé incohérent | Une utilisation de 17 pour une capacité de 16 est rejetée | 8/8 avant et après sur les deux cibles |
-| T02 | Mémoire, calcul de l’espace libre | `(16, 6)` donne 10 et `(0, 0)` donne 0 | Idem |
-| T03 | Télémétrie, compteurs distincts | Deux ticks et un changement de contexte déclarés donnent 2 et 1 | Idem |
-| T04 | Télémétrie, saturation | Un compteur à `u64::MAX` conserve sa valeur | Idem |
-| T05 | Ordonnanceur, rotation | Les tâches prêtes sont sélectionnées dans l’ordre 1, 2, 3, 1, 2, 3 | Idem |
-| T06 | Ordonnanceur, vide et capacité nulle | La sélection à vide renvoie `None` et la capacité nulle refuse l’insertion | Idem |
-| T07 | Ordonnanceur, erreurs d’inscription | Doublon et dépassement refusés, nombre de tâches inchangé | Idem |
-| T08 | Ordonnanceur, retrait | La tâche retirée est sautée et son emplacement est réutilisable | Idem |
+| T01 | Memory, inconsistent snapshot | Reject usage of 17 for a capacity of 16. | 8/8 before and after on both targets |
+| T02 | Memory, free space calculation | `(16, 6)` gives 10 and `(0, 0)` gives 0. | Same as T01 |
+| T03 | Telemetry, separate counters | Two ticks and one reported context switch give 2 and 1. | Same as T01 |
+| T04 | Telemetry, saturation | A counter at `u64::MAX` stays at that value. | Same as T01 |
+| T05 | Scheduler, rotation | Select runnable tasks in the order 1, 2, 3, 1, 2, 3. | Same as T01 |
+| T06 | Scheduler, empty queue and zero capacity | Selection from an empty queue returns `None`. A zero-capacity queue rejects insertion. | Same as T01 |
+| T07 | Scheduler, registration errors | Reject duplicates and overflow without changing the task count. | Same as T01 |
+| T08 | Scheduler, removal | Skip the removed task and allow reuse of its slot. | Same as T01 |
 
-T01 à T08 désignent ici les cas de test. Les sorties Cargo et les lignes `PASS` de la console QEMU donnent les noms de fonctions correspondants. Le corpus archivé établit le comportement de la sélection Round Robin et des relevés simulés. L’allocateur réel, les interruptions matérielles, les changements de contexte, la préemption et l’isolation utilisateur restent à couvrir sur le prototype commun.
+T01 to T08 identify test cases here. Cargo output and QEMU console `PASS` lines give the corresponding function names. The archived tests establish how round-robin selection and simulated snapshots behave. The shared prototype still needs coverage for the real allocator, hardware interrupts, context switches, preemption and user isolation.
 
-Le microbanc sous Rosetta mesure le cas vide de 61,733 à 0,463 ns par sélection, médianes des moyennes de boucle. Les charges non vides restent proches entre les deux variantes. Les valeurs décrivent la sélection en laboratoire, sur le poste de référence.
+In the Rosetta microbenchmark, the empty case fell from 61.733 to 0.463 ns per selection, measured as the median of the loop averages. Results for nonempty workloads stayed close across versions. These figures describe selection under laboratory conditions on the reference machine.
 
-## Matrice de tests à mettre en place
+## Proposed test matrix
 
-P0 désigne un contrôle bloquant proposé avant fusion ou avant activation du composant concerné. P1 désigne une extension à planifier quand les interfaces et la charge de test seront stabilisées.
+P0 marks a proposed blocking check before merging or enabling the component. P1 marks an extension to schedule once the interfaces and test workload stabilize.
 
-| Priorité | Niveau et scénario | Critère d’acceptation et trace attendue |
+| Priority | Level and scenario | Acceptance criterion and expected evidence |
 | --- | --- | --- |
-| P0 | Hôte, formatage, compilation, Clippy et T01–T08 | Contrôles au vert et journaux associés à la révision |
-| P0 | QEMU autonome, succès et contrôle négatif | Mode long, huit `PASS` nommés et résumé `passed=8 failed=0` avec code 33. Panique volontaire marquée, code 35 et absence de résumé de succès pour le contrôle négatif |
-| P0 | QEMU intégré, démarrage → timer → sélection → tâche | L’image atteint le noyau. Un tick est traité et acquitté. Deux tâches montrent qu’elles progressent. Les compteurs distinguent ticks et changements de contexte réellement exécutés. Conserver la console série et les assertions |
-| P0 | QEMU intégré, allocation → épuisement → libération | L’épuisement suit l’erreur définie par le contrat. Après libération, le bloc peut être réalloué et le relevé mémoire reste cohérent. Conserver les relevés avant, après et après récupération. Couvert sur le PoC d’ordonnancement par `experiment_2` et `experiment_3` avec l’allocateur à liste chaînée : [mesures avant](../../objecitf_obligatoire_1/tas_noyau/experiences/compte_rendu_experiences_3_4_5.md), [intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md) et [automatisation QEMU](./automatisation_tests_qemu.md) |
-| P1 | QEMU intégré, faute en espace utilisateur | Quand Ring 3 est disponible, la tâche fautive est arrêtée et ses ressources sont récupérées. Le noyau et une autre tâche restent actifs. Un pointeur utilisateur invalide suit le chemin d’erreur prévu. Conserver le journal et les compteurs |
+| P0 | Host, formatting, build, Clippy and T01-T08 | All checks pass. Logs identify the revision. |
+| P0 | Standalone QEMU, normal run and negative control | Long mode, eight named `PASS` lines and a `passed=8 failed=0` summary with code 33. The negative control requires the deliberate panic marker, code 35 and no success summary. |
+| P0 | Integrated QEMU, boot → timer → selection → task | The image reaches the kernel. A tick is processed and acknowledged. Two tasks demonstrate progress. Counters distinguish ticks from actual context switches. Keep serial output and assertions. |
+| P0 | Integrated QEMU, allocation → exhaustion → free | Exhaustion returns the error defined by the contract. After release, the block can be allocated again and the memory snapshot stays consistent. Keep snapshots from before and after exhaustion and after recovery. The scheduler PoC covers this with `experiment_2` and `experiment_3` using the linked-list allocator. See [initial measurements](../../objecitf_obligatoire_1/tas_noyau/experiences/compte_rendu_experiences_3_4_5.md), [integration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md) and [QEMU automation](./automatisation_tests_qemu.md). |
+| P1 | Integrated QEMU, user-space fault | Once Ring 3 is available, stop the faulty task and reclaim its resources. The kernel and another task remain active. An invalid user pointer takes the expected error path. Keep the log and counters. |
 
-Pour une politique d’ordonnancement, vérifier l’ordre de sélection, les priorités égales, la progression des tâches moins prioritaires et la saturation. Fixer les critères avant de mesurer. Les traces doivent identifier les ticks simulés et les changements de contexte effectivement exécutés.
+For a scheduling policy, check selection order, equal priorities, progress of lower-priority tasks and saturation. Set criteria before measuring. Traces must identify simulated ticks and actual context switches.
 
-## Exécution, traçabilité et régressions
+## Execution, traceability and regressions
 
-La CI proposée exécute les contrôles hôte puis QEMU avec un délai explicite. Une erreur de compilation, un délai dépassé, un code incohérent ou un marqueur série manquant fait échouer le contrôle. Pour chaque exécution, conserver la date, la révision ou les empreintes SHA‑256, la configuration, les commandes, les journaux, le code de sortie et le verdict. Les fichiers historiques sont dans `resultats/`, en particulier `manifest.json`, `commandes.json` et `qemu_*.stdout.log`. Le guide d’exploitation décrit les commandes de vérification et de relance.
+The proposed CI runs host checks followed by QEMU with an explicit timeout. A build error, timeout, unexpected exit code or missing serial marker fails the check. For every run, save the date, revision or SHA-256 hashes, configuration, commands, logs, exit code and result. Historical files are under `resultats/`, particularly `manifest.json`, `commandes.json` and `qemu_*.stdout.log`. The operations guide covers verification and rerun commands.
 
-Les huit succès renseignent le nombre de cas exécutés. Mesurer la couverture du chemin critique quand les tests intégrés seront en place. Pour chaque régression réellement interceptée, consigner la date, le comportement cassé, le test déclenché et le correctif. La panique volontaire qualifie le banc et son verdict.
+The eight passes count the cases executed. Measure critical path coverage once integration tests are in place. For each actual regression caught, record the date, broken behavior, test that caught it and fix. The deliberate panic checks the harness and its ability to report a failure.
 
-Sources — archive du PoC FerrumOS x86_64, journaux et manifestes associés. Dépôt FerrumOS, `.github/workflows/ci.yml` et `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`. Technical Track – Student Guide, Tech 4, pp. 9–11 et 20–21.
+Sources include the FerrumOS x86_64 PoC archive and its logs and manifests, `.github/workflows/ci.yml` and `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs` in the FerrumOS repository, and the Technical Track Student Guide, Tech 4, pp. 9-11 and 20-21.
 
-[Scénarios de priorité S01 à S07](../../objecitf_obligatoire_1/ordonnancement_a_priorites.md#scénarios-dacceptation-à-exécuter) · [Guide QEMU](./exploitation_qemu.md)
+[Priority scenarios S01 to S07](../../objecitf_obligatoire_1/ordonnancement_a_priorites.md) · [QEMU guide](./exploitation_qemu.md)
 
-## Ajouter un test et l’associer à une preuve
+## Adding a test and linking it to evidence
 
-Dans une copie de travail de `foundation/`, ajouter le fichier `kernel-core/tests/round_robin_capacity.rs`. Ce test hôte exerce le contrat public. Il vérifie qu’une inscription refusée laisse le contenu et la rotation exploitables. Après la suppression d’une tâche, le même identifiant refusé peut être inscrit dans l’emplacement libéré.
+In a working copy of `foundation/`, create `kernel-core/tests/round_robin_capacity.rs`. This host test exercises the public contract. It checks that a rejected registration preserves queue contents and rotation. Once a task is removed, the previously rejected ID can take the vacant slot.
 
 ```rust
 use ferrumos_kernel_core::scheduler::{RegisterError, RoundRobin, TaskId};
@@ -73,7 +73,7 @@ fn accepts_previously_rejected_task_after_slot_is_freed() {
 }
 ```
 
-Depuis `foundation/`, sélectionner le test puis vérifier tout le workspace. Conserver la sortie du test avec le SHA Git ou l’empreinte des sources. Confirmer le nom et le nombre de tests exécutés quand un filtre Cargo est utilisé.
+From `foundation/`, run the individual test, then check the whole workspace. Save the test output with the Git SHA or source hash. When using a Cargo filter, confirm the names and count of the tests that actually ran.
 
 ```sh
 cargo +1.90.0 test --locked --offline -p ferrumos-kernel-core --test round_robin_capacity
@@ -82,21 +82,21 @@ cargo +1.90.0 fmt --all -- --check
 cargo +1.90.0 clippy --workspace --all-targets --offline --locked -- -D warnings
 ```
 
-Le banc historique extrait huit tests unitaires de `src/`. Le fichier dans `tests/` est exécuté par Cargo sur l’hôte. Pour transposer ce scénario à QEMU, intégrer ses assertions au `mod tests` de `kernel-core/src/scheduler.rs` dans le banc de travail. Dans `run_campaign.py`, adapter le nombre de tests et les résumés attendus au nouveau manifeste. `harness/main.rs.in` calcule déjà le nombre de succès à partir des cas lancés. Garder les sources, empreintes et journaux de la campagne historique comme référence de comparaison.
+The archived harness extracts eight unit tests from `src/`. Cargo runs the file in `tests/` on the host. To use the scenario in QEMU, add its assertions to `mod tests` in `kernel-core/src/scheduler.rs` in the working harness. Update the test count and expected summaries in `run_campaign.py` to match the new manifest. The `harness/main.rs.in` template already calculates the pass count from the cases it runs. Keep the historical campaign's sources, hashes and logs for comparison.
 
-### Fiche d’acceptation pour le PoC commun
+### Acceptance record for the shared PoC
 
-| Champ | Valeur proposée pour le premier scénario intégré |
+| Field | Proposed value for the first integrated scenario |
 | --- | --- |
-| Identifiant et risque | `INT-TIMER-01` · distinguer un tick traité d’une tâche exécutée |
-| Préparation | Révision, empreinte de l’image, commande QEMU, configuration, deux tâches identifiables A et B |
-| Action | Démarrer. Attendre le premier tick acquitté. Attendre une preuve d’exécution pour chaque tâche |
-| Critère | Console série avec marqueurs d’initialisation, de tick, d’acquittement et de progression de A et B dans le délai convenu |
-| Cas d’échec | Supprimer la preuve de progression de B dans une image de test. Le contrôle échoue et conserve les traces |
-| État du résultat | À exécuter. Renseigner ensuite la date, le verdict et le lien du journal |
+| ID and risk | `INT-TIMER-01` · Distinguish a processed tick from an executed task. |
+| Setup | Revision, image hash, QEMU command, configuration and two identifiable tasks A and B. |
+| Action | Boot the image. Wait for the first acknowledged tick, then for evidence that each task ran. |
+| Criterion | The serial console shows initialization, tick, acknowledgment and progress markers for A and B within the agreed timeout. |
+| Failure case | Remove evidence of B's progress from a test image. The check fails and retains the traces. |
+| Result status | Pending execution. Add the date, result and log link afterward. |
 
-Le contrôle QEMU combine code de sortie, marqueurs série et délai. Dans le banc historique, le code 33 exige huit `PASS` et le résumé de succès. Le code 35 est attendu uniquement pour le contrôle négatif et exige le marqueur de panique volontaire. Sur le PoC commun, définir son protocole avant de reprendre ces valeurs. Un fichier absent ou vide, un délai expiré ou un marqueur manquant doit rendre l’exécution rouge.
+The QEMU check combines an exit code, serial markers and a timeout. In the archived harness, code 33 requires eight `PASS` lines and a success summary. Only the negative control expects code 35 and requires the deliberate panic marker. Define the shared PoC's protocol before reusing those values. A missing or empty file, expired timeout or missing marker must fail the run.
 
-Pour la couverture du chemin critique, relier chaque exigence à un test, à ses branches d’erreur et au verdict d’une exécution identifiée. Tenir à jour les cas qui restent à couvrir, dont l’échec d’allocation, l’IRQ et la progression réelle des tâches. Conserver la couverture de code mesurée dans un rapport distinct lorsqu’un outil compatible est disponible.
+To track critical path coverage, link each requirement to a test, its error branches and the result of an identifiable run. Keep the list of outstanding cases current, including allocation failure, IRQ handling and actual task progress. Store measured code coverage in a separate report when a compatible tool becomes available.
 
-Références. [Exécution des tests Cargo](https://doc.rust-lang.org/cargo/commands/cargo-test.html). Scripts et journaux de l’archive FerrumOS.
+See [running Cargo tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html) and the scripts and logs in the FerrumOS archive.
