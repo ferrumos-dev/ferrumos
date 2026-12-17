@@ -1,0 +1,38 @@
+[package]
+name = "ferrum-bootloader"
+description = "FerrumOS x86_64 UEFI bootloader"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.94"
+authors = ["FerrumOS Team"]
+publish = false
+
+[workspace]
+resolver = "2"
+
+[features]
+firmware = ["uefi/panic_handler"]
+
+[dependencies]
+font8x8 = { version = "=0.3.1", default-features = false, features = ["unicode"] }
+uefi = { version = "=0.41.0", default-features = false }
+
+[[bin]]
+name = "ferrum-bootloader"
+path = "src/main.rs"
+required-features = ["firmware"]
+test = false
+bench = false
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

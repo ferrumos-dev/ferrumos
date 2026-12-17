@@ -1,5 +1,9 @@
 # Démarrer et vérifier FerrumOS
 
+Ce guide couvre le démarrage **BIOS** du noyau. Pour examiner le mode graphique
+et la carte mémoire du firmware avant le chargement du noyau, suivre le
+[guide UEFI de FerrumBoot](./uefi.md).
+
 Le noyau du projet racine démarre dans QEMU, affiche une console texte dans le
 framebuffer et reçoit les touches d'un clavier PS/2. Le code exécuté vient de
 `src/` ; aucun exécutable des PoC n'est utilisé pour construire cette image.

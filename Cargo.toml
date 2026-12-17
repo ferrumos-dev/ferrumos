@@ -10,6 +10,7 @@ publish = false
 [workspace]
 resolver = "2"
 exclude = [
+    "bootloader",
     "POC/ferrumos_PoC",
     "POC/ferrum_Poc_adaptative_sheduller",
     "POC/ferrum_Poc_graphic",

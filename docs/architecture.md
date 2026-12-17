@@ -137,12 +137,18 @@ la cible intégrée `x86_64-unknown-none`. Le programme hôte indépendant
 avec `bootloader 0.11.15`. `scripts/boot.py` orchestre la construction et QEMU.
 Les fichiers générés vont dans `target/`, ignoré par Git.
 
+Le [chemin UEFI de FerrumBoot](./uefi.md) possède son propre projet Rust dans
+`bootloader/`. Il cible `x86_64-unknown-uefi` et utilise les protocoles du firmware.
+Sa V0.1 s'arrête avant le chargement du noyau. Elle laisse intacts l'ABI
+`BootInfo`, les pilotes de `src/drivers/` et l'initialisation dans `src/boot/`.
+`scripts/uefi.py` réutilise le client QMP et les contrôles série de `scripts/boot.py`.
+
 Le [workflow du projet](../.github/workflows/kernel.yml) vérifie le formatage,
 la compilation, Clippy, la documentation, les tests portables et le démarrage
 avec saisie sous QEMU. Les critères du test matériel et ses limites sont décrits
 dans le [guide de démarrage](./boot.md#contrôles-et-preuves).
 
-Les trois PoC, `libs/ferrum_alloc`, `research/heap-allocator/bench` et le constructeur
+Les trois PoC, `bootloader/`, `libs/ferrum_alloc`, `research/heap-allocator/bench` et le constructeur
 d'image restent exclus du workspace racine. Chacun conserve son manifeste et ses
 contrôles. Les PoC utilisent leurs configurations nightly sous `POC/` ; les
 configurations locales du scheduler et du prototype graphique restent prioritaires.

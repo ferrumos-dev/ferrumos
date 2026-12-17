@@ -125,7 +125,7 @@ def wait_for_serial(process: subprocess.Popen, path: Path, expected: tuple[str, 
         text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
         lines = text.splitlines()
         if any("PANIC" in line or "BOOT_FAILED" in line for line in lines):
-            raise BootError("kernel reported a panic or boot failure")
+            raise BootError(f"panic or boot failure reported in {path}")
         if all(marker in lines for marker in expected):
             return text
         time.sleep(0.05)

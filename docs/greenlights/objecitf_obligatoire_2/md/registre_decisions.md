@@ -33,6 +33,15 @@ Consigner une décision au moment de sa validation. Pour chaque entrée, garder 
 - Preuves. Tests hôte des pilotes et de la ligne ; `python scripts/boot.py test --timeout 30` sur l'image intégrée, avec marqueurs série, saisie/correction PS/2 et capture framebuffer non uniforme. Joindre le `summary.json`, les journaux et la révision de la PR. [Protocole et limites](../../../boot.md#contrôles-et-preuves).
 - Réexamen. Intégration du timer/IRQ et de l'ordonnanceur, besoin de plusieurs CPU, nouveau protocole de boot ou exigences dépassant la console initiale.
 
+### ADR-004 · FerrumBoot et le démarrage UEFI
+
+- 2026-12-17 · Proposée pour la [tâche bootloader #37](https://github.com/ferrumos-dev/ferrumos/issues/37). L'ADR-003 reste applicable au BIOS.
+- L'équipe veut inspecter le démarrage UEFI avant de définir le transfert au noyau. Les critères sont la maîtrise du code exécuté avant le noyau, la continuité du BIOS et le coût de maintenance.
+- Activer le support UEFI du constructeur existant conserverait l'interface `BootInfo` et limiterait la maintenance. La bibliothèque piloterait le chargement et la sortie des services du firmware.
+- L'application Rust autonome dans `bootloader/` permet de contrôler les protocoles, les mesures et les erreurs avant tout chargement. Elle garde la chaîne BIOS indépendante. L'équipe devra maintenir la cible, le test OVMF et, à terme, le chargement ELF et le transfert au noyau.
+- La V0.1 implémente la seconde option. [Vérifier](../../../uefi.md) l'écran, la carte mémoire et Échap sous OVMF, puis le démarrage du noyau et sa saisie sous BIOS. Conserver les deux rapports QEMU avec la révision.
+- Réexaminer ce choix avant de définir l'ABI du transfert, notamment les données mémoire et les besoins du framebuffer. Aucun contrat du noyau ne change en V0.1.
+
 ## Modèle d’entrée
 
 ```markdown

@@ -42,6 +42,7 @@ The project is structured around **4 team members**, each responsible for a dedi
 **Integrated kernel in `src/`**
 
 - BIOS boot under QEMU from the root project, with a framebuffer text console and COM1 diagnostics
+- [FerrumBoot v0.1](./docs/uefi.md) runs independently under UEFI and reports graphics and memory information before any kernel is loaded
 - Polled PS/2 keyboard input using French AZERTY, editable UTF-8 lines, Backspace, Enter and Escape
 - Host driver tests and an automated QEMU check of boot, keyboard editing and a nonblank framebuffer
 
@@ -70,6 +71,7 @@ Their reported features do not imply that those features already run in the root
 ├── rust-toolchain.toml   Pinned Rust toolchain
 ├── .github/              GitHub Actions and pull request template
 ├── CONTRIBUTING.md
+├── bootloader/           FerrumBoot, standalone x86_64 UEFI application
 ├── src/
 │   ├── lib.rs            FerrumOS library root (no_std)
 │   ├── main.rs           Bare-metal bootloader entry point
@@ -84,6 +86,7 @@ Their reported features do not imply that those features already run in the root
 │   ├── README.md          Documentation index
 │   ├── architecture.md   Source layout and module responsibilities
 │   ├── boot.md           Build, launch, diagnostics and boot tests
+│   ├── uefi.md           FerrumBoot setup, memory map and UEFI checks
 │   ├── ORGANIZATION.md    Team organization and project context
 │   ├── dossiers/          EIP design dossiers
 │   ├── eip/               Briefs and task allocation
@@ -133,6 +136,13 @@ Follow the [contributor README](./docs/greenlights/objectif_complementaire_1/del
 
 Follow the [QEMU setup and boot test](./docs/greenlights/objectif_complementaire_1/deliverables/README.md#integrated-kernel) to build the BIOS image and try the console.
 
+### FerrumBoot UEFI
+
+With the [UEFI target and OVMF installed](./docs/uefi.md), run
+`python scripts/uefi.py run` to inspect the graphics mode and memory map.
+Press Esc to return to the firmware. Use `python scripts/uefi.py test` for the
+automated check. The BIOS command above remains the way to run the kernel.
+
 ### Quality Checks
 
 ```sh
@@ -150,8 +160,9 @@ python scripts/boot.py test --timeout 30
 
 The [project CI](./.github/workflows/kernel.yml) runs host checks, the actual BIOS
 image and QEMU input test, and preserves boot diagnostics. Documentation warnings
-are errors in CI. The image builder and heap crates retain their own manifests
-and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#contrôles-et-preuves)
+are errors in CI. FerrumBoot has a parallel UEFI job. The root workspace excludes
+FerrumBoot, the image builder and heap crates, each with its own manifest
+and lockfile. See the [boot guide](./docs/boot.md#contrôles-et-preuves)
 for the distinction between host tests, QEMU observations and remaining work.
 
 ### Prototype Prerequisites

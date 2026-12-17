@@ -8,6 +8,9 @@ on:
       - "Cargo.lock"
       - "rust-toolchain.toml"
       - "tools/image-builder/**"
+      - "bootloader/**"
+      - "scripts/uefi.py"
+      - "scripts/test_uefi.py"
       - "scripts/boot.py"
       - "scripts/test_boot.py"
       - ".github/workflows/kernel.yml"
@@ -18,6 +21,9 @@ on:
       - "Cargo.lock"
       - "rust-toolchain.toml"
       - "tools/image-builder/**"
+      - "bootloader/**"
+      - "scripts/uefi.py"
+      - "scripts/test_uefi.py"
       - "scripts/boot.py"
       - "scripts/test_boot.py"
       - ".github/workflows/kernel.yml"
@@ -88,4 +94,41 @@ jobs:
         with:
           name: ferrumos-boot-${{ github.sha }}
           path: target/boot/
+          if-no-files-found: error
+
+  ferrumboot:
+    if: github.repository_owner != 'EpitechPGE3-2025'
+    name: FerrumBoot UEFI diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Check the independent bootloader crate
+        working-directory: bootloader
+        run: |
+          rustup show active-toolchain
+          cargo fetch --locked
+          cargo fmt --all -- --check
+          cargo clippy --all-targets --locked --offline -- -D warnings
+          cargo test --lib --locked --offline
+          cargo clippy --features firmware --target x86_64-unknown-uefi --locked --offline -- -D warnings
+          cargo doc --no-deps --features firmware --target x86_64-unknown-uefi --locked --offline
+      - name: Test firmware selection and diagnostics
+        run: python -m unittest discover -s scripts -p test_uefi.py -v
+      - name: Boot the EFI application and verify GOP, the memory map and Esc
+        id: uefi
+        run: python scripts/uefi.py test --timeout 30
+      - name: Preserve the EFI executable and VM diagnostics
+        if: ${{ !cancelled() && steps.uefi.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferrumboot-uefi-${{ github.sha }}
+          path: target/uefi/
           if-no-files-found: error
