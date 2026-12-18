@@ -13,7 +13,7 @@ fn put(file: &mut [u8], offset: usize, value: u64) {
     file[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
 }
 
-fn fixture() -> Vec<u8> {
+pub(crate) fn fixture() -> Vec<u8> {
     let mut file = vec![0; 0x2c0];
     file[..7].copy_from_slice(b"\x7fELF\x02\x01\x01");
     file[16..18].copy_from_slice(&abi::ET_DYN.to_le_bytes());
@@ -89,10 +89,11 @@ fn loads_the_same_pie_at_two_bases_and_zeroes_gaps_bss_and_padding() {
     let first = LoadedKernel::load(&file).unwrap();
     let second = LoadedKernel::load(&file).unwrap();
     assert_ne!(first.base(), second.base());
+    assert_eq!(first.image(), second.image());
     for kernel in [first, second] {
         let image = kernel.image();
         assert_eq!(kernel.base() % 4096, 0);
-        assert_eq!(kernel.entry(), kernel.base() + 0x100);
+        assert_eq!(kernel.entry(), KERNEL_BASE + 0x100);
         assert_eq!((kernel.segments(), kernel.relocations()), (2, 1));
         assert_eq!(image.len(), 8192);
         assert_eq!(&image[..0x200], &file[..0x200]);

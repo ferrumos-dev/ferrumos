@@ -42,7 +42,7 @@ The project is structured around **4 team members**, each responsible for a dedi
 **Integrated kernel in `src/`**
 
 - BIOS boot under QEMU from the root project, with a framebuffer text console and COM1 diagnostics
-- [FerrumBoot v0.2](./docs/uefi.md) loads the kernel ELF under UEFI, applies relative relocations and stops before execution
+- [FerrumBoot v0.3](./docs/uefi.md) loads the ELF under UEFI and prepares inactive page tables, a guarded stack and versioned boot data
 - Polled PS/2 keyboard input using French AZERTY, editable UTF-8 lines, Backspace, Enter and Escape
 - Host driver tests and an automated QEMU check of boot, keyboard editing and a nonblank framebuffer
 
@@ -92,7 +92,7 @@ Their reported features do not imply that those features already run in the root
 │   ├── eip/               Briefs and task allocation
 │   ├── greenlights/       Greenlight documents, organized by objective
 │   └── presentations/    Presentation materials
-├── libs/         Shared no_std crates (ferrum_alloc: kernel heap allocators)
+├── libs/         Shared no_std crates for the boot protocol and heap allocators
 ├── POC/          Independent reference, scheduler and graphics prototypes
 ├── research/     Host benchmarks and experiments (heap allocator)
 ├── tools/image-builder/  Isolated host tool producing the BIOS image
@@ -141,7 +141,8 @@ Follow the [QEMU setup and boot test](./docs/greenlights/objectif_complementaire
 With the [UEFI target and OVMF installed](./docs/uefi.md), run
 `python scripts/uefi.py run` to inspect the loaded kernel, graphics mode and memory map.
 Press Esc to return to the firmware. Use `python scripts/uefi.py test` for the
-automated check of kernel bytes in guest RAM. The BIOS command above remains the way to run the kernel.
+automated checks of the kernel image, page permissions, stack and boot data in
+guest RAM. The BIOS command above remains the way to run the kernel.
 
 ### Quality Checks
 
@@ -270,6 +271,7 @@ See [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) for the full task breakdown
 - [Documentation index](./docs/README.md) and [Greenlight dossier](./docs/greenlights/README.md)
 - [Contribution and review guide](./CONTRIBUTING.md)
 - [Kernel heap](./docs/greenlights/objecitf_obligatoire_1/tas_noyau/README.md) — Greenlight mandatory objective 1: kernel heap hard problem (99 → 10 000), research watch, prototypes, decision, integration
+- [`libs/ferrum_boot_protocol/`](./libs/ferrum_boot_protocol/) — Shared boot data layout and initial kernel stack size
 - [`libs/ferrum_alloc/`](./libs/ferrum_alloc/) — Kernel heap allocators (linked list by default), shared by the kernel and the host benchmark
 - [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) — Task distribution, roadmap, team commitments
 - [`docs/dossiers/FerrumOS_Dossiers_Complets.md`](./docs/dossiers/FerrumOS_Dossiers_Complets.md) — Compiled design dossiers (requirements, context, architecture, budgeting, risks)

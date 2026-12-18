@@ -1,8 +1,9 @@
-# FerrumBoot v0.2 sous QEMU
+# FerrumBoot v0.3 sous QEMU
 
 FerrumBoot prend la main dès que le firmware UEFI lance `BOOTX64.EFI`.
 Il lit `KERNEL.ELF` sur le même volume, place les segments du noyau en mémoire,
-ajuste les adresses et affiche le résultat. **Le noyau est chargé et reste
+ajuste les adresses et prépare la pile, les tables de pages et les données
+de démarrage. **Le noyau est chargé et reste
 à l'arrêt.** Échap libère l'image et rend la main au firmware. Pour exécuter
 FerrumOS et utiliser sa console, lancer le [démarrage BIOS](./boot.md).
 
@@ -56,7 +57,9 @@ alors afficher son menu. Fermer QEMU pour finir la session.
 | Conventional | Somme des plages marquées `EfiConventionalMemory`, en Kio. Chaque page UEFI vaut 4 Kio. |
 | Largest | Taille en Kio de la plus grande plage individuelle de ce type. |
 | ELF64 | Nombre de segments chargés et de corrections d'adresse appliquées à partir de la table RELA. |
-| Entry | Adresse du point d'entrée calculée pour l'emplacement actuel. FerrumBoot ne saute pas à cette adresse. |
+| Entry | Adresse virtuelle du point d'entrée dans les nouvelles tables. FerrumBoot ne saute pas à cette adresse. |
+| Paging | Nombre de niveaux de traduction et de pages réservées aux tables x86_64. |
+| Stack | Espace réservé aux appels du noyau. La page de garde située juste en dessous reste sans traduction. |
 
 Par exemple, si deux plages conventionnelles de 8 et 12 Mio sont séparées par
 une zone réservée, l'écran indique 20 Mio au total et 12 Mio pour la plus grande
@@ -66,8 +69,8 @@ Pour observer l'effet d'un changement de RAM, relancer avec
 
 La carte est un **instantané**. Pendant les services de démarrage, toute
 allocation doit passer par le firmware. Pour remettre la mémoire au noyau,
-une prochaine version devra préparer la pile, les tables de pages et les données de démarrage,
-obtenir la carte finale et quitter les services avec la clé correspondante.
+une prochaine version devra obtenir la carte finale et quitter les services
+avec la clé correspondante.
 Voir [GetMemoryMap et ExitBootServices dans la spécification UEFI](https://uefi.org/specs/UEFI/2.10/07_Services_Boot_Services.html).
 Cette version ne valide ni le transfert au noyau, ni Secure Boot, ni un PC physique.
 
@@ -90,17 +93,49 @@ par défaut. Les règles propres à FerrumOS restent dans le chargeur.
    de la dernière page restent à zéro avant les corrections d'adresse.
 3. Lire `PT_DYNAMIC` et retrouver la table `DT_RELA` dans les données du fichier.
    Pour chaque [`R_X86_64_RELATIVE`](https://cs61.seas.harvard.edu/site/pdf/x86-64-abi-20210928.pdf#page=72),
-   écrire l'adresse de base plus le décalage indiqué. Une correction vise
+   écrire la base virtuelle `0xffffffff80000000` plus le décalage indiqué. Une correction vise
    huit octets inscriptibles, sans symbole externe, et doit désigner un octet
    d'un segment chargé. Les écritures sont ordonnées et sans chevauchement.
-4. Libérer la copie du fichier puis relever la carte mémoire. L'image reste
-   réservée pendant l'attente d'Échap. Une future adresse virtuelle différente
-   de l'adresse actuelle nécessitera de recalculer les corrections.
+4. Libérer la copie du fichier, préparer les allocations puis relever la carte
+   mémoire. L'image reste réservée pendant l'attente d'Échap. La position
+   physique peut varier entre deux démarrages sans déplacer le point d'entrée virtuel.
 
 Les limites actuelles sont 16 Mio sur disque, 32 Mio pour l'image en mémoire,
 64 en-têtes de programme, 256 entrées dynamiques et 65 536 corrections.
 Ce profil couvre le noyau du dépôt. La validation structurelle ne vérifie
-aucune signature et les droits de page restent à établir lors de la pagination.
+aucune signature. Le chargeur refuse deux segments qui réclament la même page.
+
+## Préparation du transfert
+
+Le processeur continue d'utiliser la pile et les traductions du firmware.
+FerrumBoot construit séparément une hiérarchie à quatre niveaux dans des pages
+de 4 Kio. Pour chaque adresse virtuelle, les tables indiquent la page physique
+et les droits prévus. Toutes les pages sont réservées au superviseur.
+
+| Zone | Adresse virtuelle | Droits prévus |
+| --- | --- | --- |
+| Noyau | `0xffffffff80000000` + décalage du segment | Code en lecture et exécution, constantes en lecture seule, données en lecture et écriture. Les données et constantes portent le bit NX. |
+| Pile | De `0xffffffff8ffe0000` à `0xffffffff90000000` exclu | 128 Kio à zéro, lecture et écriture, NX. La page précédente est absente. |
+| En-tête | `0xffffffffa0000000` | Lecture seule, NX. |
+| Carte mémoire | `0xffffffffa0001000` | Huit pages en lecture seule, NX, jusqu'à 1 024 descripteurs. |
+| Pixels GOP | `0xffffffffb0000000` | Lecture et écriture, NX, bits PCD et PWT. RGB ou BGR sur 32 bits, adresse physique alignée sur une page, 64 Mio maximum. |
+
+Le [protocole partagé](../libs/ferrum_boot_protocol/src/lib.rs) définit un
+en-tête de 192 octets, identifié par `FERRUM01`, version 1, état `PREVIEW`.
+Il décrit la racine physique des tables, le noyau, la pile, l'écran et la carte.
+Chaque entrée mémoire de 32 octets contient l'adresse physique, le nombre de
+pages, le type UEFI brut et les attributs. Les types inconnus restent réservés.
+Le chargeur vérifie que ses allocations figurent dans des plages `LOADER_DATA`.
+Échap libère les allocations pendant que les services UEFI restent disponibles.
+
+**Limite de la V0.3** — Le processeur n'applique encore aucun de ces droits.
+Une transition réelle devra notamment fournir une entrée noyau qui accepte ce
+protocole, conserver le code de transition accessible pendant le changement
+de tables, vérifier et activer NX et la protection en écriture, puis utiliser
+la nouvelle pile. L'entrée BIOS actuelle attend un `bootloader_api::BootInfo`
+différent. Lui passer directement cet en-tête serait incorrect.
+Voir le [manuel Intel, volume 3A, chapitre 4](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+pour les formats de pagination et les contrôles du processeur.
 
 ## Structure et diagnostics
 
@@ -115,7 +150,9 @@ permet un rendu sans bibliothèque graphique ni accès direct à la mémoire vid
 | [volume.rs](../bootloader/src/volume.rs) | Ouverture en lecture seule sur le volume de l'application, contrôle de taille et lecture complète. |
 | [kernel/mod.rs](../bootloader/src/kernel/mod.rs) | Validation, allocation et copie des segments, propriété de l'image chargée. |
 | [kernel/relocations.rs](../bootloader/src/kernel/relocations.rs) | Lecture de la table dynamique, validation et application des corrections. |
-| [display.rs](../bootloader/src/display.rs) | Rendu par GOP dans le mode courant, à partir de 320 × 216 pixels. |
+| [handoff.rs](../bootloader/src/handoff.rs) | Réservation de la pile et des données, préparation du protocole et contrôle des plages. |
+| [paging.rs](../bootloader/src/paging.rs) | Tables x86_64, alignement, droits par page et détection des collisions. |
+| [display.rs](../bootloader/src/display.rs) | Rendu par GOP dans le mode courant, à partir de 320 × 260 pixels. |
 | [memory.rs](../bootloader/src/memory.rs) | Vérification après tri des plages physiques, détection des chevauchements et des dépassements arithmétiques. |
 | [diagnostics.rs](../bootloader/src/diagnostics.rs) | Écriture par le protocole série UEFI, désactivée à la première erreur d'écriture. |
 
@@ -135,6 +172,7 @@ la ligne `FERRUMBOOT_ELF_ERROR` précédente. `Header` indique un en-tête illis
 Depuis la racine, exécuter les contrôles du composant puis les deux démarrages.
 
 ```sh
+cargo test --workspace --lib --locked
 cargo fmt --manifest-path bootloader/Cargo.toml --all -- --check
 cargo clippy --manifest-path bootloader/Cargo.toml --all-targets --locked -- -D warnings
 cargo test --manifest-path bootloader/Cargo.toml --lib --locked
@@ -150,9 +188,12 @@ compare le mode GOP à la capture et vérifie la présence des couleurs de l'éc
 Avant Échap, le script reconstruit indépendamment l'image attendue à partir
 de l'ELF. Il vérifie l'adresse d'entrée et les compteurs, exige une zone
 `LOADER_DATA` couvrant l'image et compare chaque octet à la RAM lue par
-QMP avec `pmemsave`. Il injecte ensuite Échap et attend `FERRUMBOOT_RETURN`.
-Ce contrôle visuel ne lit
-pas le texte. La validation automatisée exige le port série.
+QMP avec `pmemsave`. Le [vérificateur mémoire](../scripts/uefi_memory.py)
+parcourt les quatre niveaux depuis la racine physique et compare **toutes**
+les traductions et permissions aux segments ELF et au protocole. Il vérifie
+l'absence de la page de garde, la pile à zéro, l'en-tête, les informations GOP
+et les descripteurs. Il injecte ensuite Échap et attend `FERRUMBOOT_RETURN`.
+Le contrôle visuel ne lit pas le texte. Le test exige le port série.
 
 Le [workflow du projet](../.github/workflows/kernel.yml) sépare ce contrôle du
 scénario BIOS. Les résultats du dernier test UEFI sont dans `target/uefi/results/`.
@@ -161,6 +202,8 @@ scénario BIOS. Les résultats du dernier test UEFI sont dans `target/uefi/resul
 | --- | --- |
 | `summary.json` | Verdict, durée, empreintes SHA-256 de l'EFI, de l'ELF et de l'image en mémoire, commande QEMU et mesures disponibles. |
 | `kernel.bin` | Octets relus dans la RAM de la VM à l'adresse de chargement, après les corrections. |
+| `header.bin`, `map.bin` | Page d'en-tête et copie de la carte mémoire du protocole. |
+| `tables.bin`, `stack.bin` | Tables préparées et pile initiale relues dans la RAM de la VM. |
 | `serial.log` | Firmware, mode GOP, adresse de départ, nombre de pages et type de chaque plage, totaux et étapes atteintes. |
 | `screen.ppm` | Capture du panneau avant l'envoi d'Échap. |
 | `qemu.stderr.log` | Sortie de QEMU, à lire en premier si la VM ne démarre pas. |

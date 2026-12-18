@@ -7,6 +7,9 @@
 //!
 //! No hardware initialization runs when the library is tested on the host.
 
+/// FerrumBoot's draft UEFI handoff. BIOS still receives bootloader_api::BootInfo.
+pub use ferrum_boot_protocol as protocol;
+
 #[cfg(all(target_arch = "x86_64", target_os = "none"))]
 mod runtime;
 #[cfg(all(target_arch = "x86_64", target_os = "none"))]

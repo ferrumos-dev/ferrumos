@@ -92,10 +92,10 @@ pub(super) fn apply(
     dynamic: &ProgramHeader,
     loads: &[ProgramHeader],
     image: &mut [u8],
+    virtual_base: u64,
 ) -> Result<usize, LoadError> {
     // Keep metadata in the original file, separate from relocation writes.
     let bytes = table(file, dynamic, loads)?;
-    let base = image.as_ptr() as u64;
     let mut previous_end = 0;
     let mut applied = 0;
     for rela in RelaIterator::new(LittleEndian, Class::ELF64, bytes) {
@@ -114,7 +114,9 @@ pub(super) fn apply(
         {
             return Err(LoadError::Relocation);
         }
-        let value = base.checked_add(addend).ok_or(LoadError::Relocation)?;
+        let value = virtual_base
+            .checked_add(addend)
+            .ok_or(LoadError::Relocation)?;
         image[start as usize..end as usize].copy_from_slice(&value.to_le_bytes());
         previous_end = end;
         applied += 1;

@@ -51,6 +51,15 @@ Consigner une décision au moment de sa validation. Pour chaque entrée, garder 
 - Les tests de `bootloader/src/kernel/` couvrent les entrées valides et invalides. Sous QEMU, `scripts/uefi.py` compare la RAM à l'image reconstruite sur l'hôte. Conserver le rapport, les empreintes et la révision avec la PR.
 - Réexaminer le placement et la durée de vie de l'image lors de la définition de l'espace virtuel du noyau. La copie résidente appartient actuellement au chargeur et reste libérable tant que les services UEFI sont actifs.
 
+### ADR-006 · Espace virtuel et données de démarrage de FerrumBoot
+
+- 2026-12-18 · Proposée pour la V0.3, suite des ADR-004 et ADR-005.
+- Deux options sont comparées selon la stabilité des adresses, les permissions par page et le maintien du BIOS.
+- Conserver les adresses physiques de la V0.2 simplifierait les corrections ELF. Le placement du noyau dépendrait du firmware et chaque adresse resterait liée à une allocation physique. Des tables distinctes resteraient nécessaires pour contrôler les droits. Le BIOS garderait son interface.
+- La V0.3 prépare une base virtuelle fixe, des droits par segment, une pile avec page de garde et un en-tête versionné. Les deux chemins partagent la taille de pile. Le BIOS continue de recevoir son propre `BootInfo`. Cette option impose de gérer les traductions, les réservations et le futur changement de tables.
+- Vérifier [le protocole](../../../../libs/ferrum_boot_protocol/src/lib.rs), [la préparation](../../../../bootloader/src/handoff.rs) et [les traductions](../../../../bootloader/src/paging.rs) avec [les contrôles sous QEMU](../../../uefi.md#vérifications-reproductibles). Conserver les rapports, les copies de la mémoire et la révision.
+- Réexaminer avant toute activation des tables. Le noyau devra disposer d'une entrée compatible et d'une carte définitive après la sortie des services UEFI. L'état `PREVIEW` exclut tout transfert.
+
 ## Modèle d’entrée
 
 ```markdown

@@ -18,6 +18,7 @@ import tempfile
 import time
 
 import boot
+import uefi_memory
 from boot import BootError
 
 SOURCE = boot.ROOT / "bootloader"
@@ -113,15 +114,15 @@ def verify_diagnostics(log: str, screenshot: Path, memory_mib: int) -> dict:
         if pixels.count(color) < 64:
             raise BootError("FerrumBoot panel missing from the captured framebuffer")
 
-    regions = re.findall(r"^FERRUMBOOT_REGION start=(0x[0-9a-f]+) pages=(\d+) type=(.+)$", log, re.M)
+    regions = uefi_memory.descriptors(log)
     previous_end = 0
     conventional = []
-    for address, pages, kind in regions:
-        start, size = int(address, 16), int(pages) * 4096
+    for start, pages, kind, _ in regions:
+        size = pages * 4096
         if start % 4096 or start < previous_end or not size:
             raise BootError("invalid physical memory range in serial diagnostics")
         previous_end = start + size
-        if kind == "CONVENTIONAL":
+        if kind == 7:  # EfiConventionalMemory
             conventional.append(size)
     counts = tuple(map(int, summary.groups()))
     if not conventional or sum(conventional) > memory_mib * 1024**2:
@@ -185,12 +186,9 @@ def verify_kernel(qmp: boot.Qmp, log: str) -> dict:
     file = KERNEL.read_bytes()
     if file_size != len(file) or not 0 < size <= 32 * 1024**2 or base % 4096:
         raise BootError("invalid kernel load range or file size")
-    ranges = re.findall(r"^FERRUMBOOT_REGION start=(0x[0-9a-f]+) pages=(\d+) type=LOADER_DATA$", log, re.M)
-    if not any(int(start, 16) <= base and base + size <= int(start, 16) + int(pages) * 4096
-               for start, pages in ranges):
-        raise BootError("kernel is outside UEFI loader data")
+    uefi_memory.check_reserved(log, base, size)
     try:
-        expected, address, loads, fixes = expected_image(file, base, size)
+        expected, address, loads, fixes = expected_image(file, uefi_memory.KERNEL_BASE, size)
     except struct.error as error:
         raise BootError(f"malformed kernel ELF: {error}") from error
     if (entry, segments, relocations) != (address, loads, fixes):
@@ -199,7 +197,8 @@ def verify_kernel(qmp: boot.Qmp, log: str) -> dict:
     qmp.execute("pmemsave", {"val": base, "size": size, "filename": dump.as_posix()})
     if dump.read_bytes() != expected:
         raise BootError("guest RAM differs from the relocated kernel image")
-    return {"base": hex(base), "entry": hex(entry), "bytes": size, "segments": segments,
+    return {"base": hex(base), "virtual_base": hex(uefi_memory.KERNEL_BASE),
+            "entry": hex(entry), "bytes": size, "segments": segments,
             "relocations": relocations, "image_sha256": hashlib.sha256(expected).hexdigest()}
 
 
@@ -225,6 +224,7 @@ def smoke_test(command: list[str], summary: dict) -> None:
                 qmp.execute("screendump", {"filename": screenshot.as_posix()})
                 summary.update(verify_diagnostics(log, screenshot, summary["memory_mib"]))
                 summary["kernel"] = verify_kernel(qmp, log)
+                summary["handoff"] = uefi_memory.verify_preview(qmp, log, RESULTS, KERNEL.read_bytes(), summary)
                 qmp.execute("send-key", {"keys": [{"type": "qcode", "data": "esc"}]})
                 boot.wait_for_serial(process, serial, ("FERRUMBOOT_RETURN",), deadline)
                 qmp.quit()
@@ -238,7 +238,8 @@ def smoke_test(command: list[str], summary: dict) -> None:
 
 def test(memory_mib: int, timeout: float) -> None:
     RESULTS.mkdir(parents=True, exist_ok=True)
-    for name in ("serial.log", "screen.ppm", "kernel.bin", "qemu.stderr.log", "summary.json"):
+    for name in ("serial.log", "screen.ppm", "kernel.bin", "qemu.stderr.log", "summary.json",
+                 *uefi_memory.ARTIFACTS):
         (RESULTS / name).unlink(missing_ok=True)
     summary = {"status": "failed", "memory_mib": memory_mib, "timeout_seconds": timeout}
     started = time.monotonic()
@@ -256,7 +257,7 @@ def test(memory_mib: int, timeout: float) -> None:
     finally:
         summary["duration_seconds"] = round(time.monotonic() - started, 3)
         (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"PASS: UEFI, relocated kernel in RAM, GOP panel, memory map and Esc. Diagnostics: {RESULTS}")
+    print(f"PASS: UEFI, ELF, page tables, stack guard, handoff, GOP and Esc. Diagnostics: {RESULTS}")
 
 
 def main() -> int:

@@ -11,11 +11,13 @@ mod display;
 mod volume;
 
 use diagnostics::Log;
+use ferrum_boot_protocol::{Framebuffer, BGR, FRAMEBUFFER_BASE, RGB};
+use ferrum_bootloader::handoff::{PrepareError, PreparedBoot};
 use ferrum_bootloader::kernel::{LoadError, LoadedKernel};
 use ferrum_bootloader::memory;
 use uefi::boot::{self, MemoryType};
 use uefi::mem::memory_map::{MemoryMap, MemoryMapMut};
-use uefi::proto::console::gop::GraphicsOutput;
+use uefi::proto::console::gop::{GraphicsOutput, PixelFormat};
 use uefi::proto::console::text::{Key, ScanCode};
 use uefi::{entry, system, ResultExt, Status};
 
@@ -87,32 +89,72 @@ fn run(log: &mut Log) -> Result<(), (&'static str, Status)> {
         kernel.segments(),
         kernel.relocations()
     ));
-    // Discard the file, keeping only the relocated image in the memory snapshot.
     drop(data);
-    let summary = inspect_memory(log)?;
-    display::render(&mut gop, &summary, &kernel, log.enabled())
+    let format = match mode.pixel_format() {
+        PixelFormat::Bgr => BGR,
+        PixelFormat::Rgb => RGB,
+        _ => return Err(("direct-framebuffer", Status::UNSUPPORTED)),
+    };
+    let framebuffer = {
+        let mut buffer = gop.frame_buffer();
+        Framebuffer {
+            physical: buffer.as_mut_ptr() as u64,
+            address: FRAMEBUFFER_BASE,
+            bytes: buffer.size() as u64,
+            width: width as u64,
+            height: height as u64,
+            stride: mode.stride() as u64,
+            format,
+        }
+    };
+    let mut plan = PreparedBoot::new(kernel, framebuffer).map_err(|reason| {
+        log.line(format_args!("FERRUMBOOT_PREPARE_ERROR reason={reason:?}"));
+        let status = match reason {
+            PrepareError::Allocation => Status::OUT_OF_RESOURCES,
+            _ => Status::LOAD_ERROR,
+        };
+        ("prepare", status)
+    })?;
+    let summary = inspect_memory(log, &mut plan)?;
+    let info = plan.info();
+    log.line(format_args!(
+        "FERRUMBOOT_PREVIEW header={:#x} root={:#x} tables={} stack={:#x} framebuffer={:#x}",
+        plan.header_address(),
+        info.root,
+        info.table_pages,
+        info.stack_physical,
+        framebuffer.physical
+    ));
+    display::render(&mut gop, &summary, &plan, log.enabled())
         .map_err(|e| ("display", e.status()))?;
     log.line(format_args!("FERRUMBOOT_READY"));
     let result = wait_for_escape().map_err(|e| ("input", e.status()));
-    // V0.2 deliberately returns the allocation to UEFI and never calls entry.
-    drop(kernel);
+    // The firmware's CR3 and stack stayed active. All buffers are still ours.
+    drop(plan);
     result
 }
 
-fn inspect_memory(log: &mut Log) -> Result<memory::Summary, (&'static str, Status)> {
+fn inspect_memory(
+    log: &mut Log,
+    plan: &mut PreparedBoot,
+) -> Result<memory::Summary, (&'static str, Status)> {
     let mut map =
         boot::memory_map(MemoryType::LOADER_DATA).map_err(|e| ("memory-map", e.status()))?;
     if !map.is_sorted() {
         map.sort();
     }
-    let summary = memory::summarize(map.entries()).map_err(|reason| {
+    let summary = plan.snapshot(map.entries()).map_err(|reason| {
         log.line(format_args!("FERRUMBOOT_MAP_ERROR reason={reason:?}"));
         ("memory-validation", Status::COMPROMISED_DATA)
     })?;
     for region in map.entries() {
         log.line(format_args!(
-            "FERRUMBOOT_REGION start={:#x} pages={} type={:?}",
-            region.phys_start, region.page_count, region.ty
+            "FERRUMBOOT_REGION start={:#x} pages={} kind={} attrs={:#x} type={:?}",
+            region.phys_start,
+            region.page_count,
+            region.ty.0,
+            region.att.bits(),
+            region.ty
         ));
     }
     log.line(format_args!(

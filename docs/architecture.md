@@ -139,9 +139,18 @@ Les fichiers générés vont dans `target/`, ignoré par Git.
 
 Le [chemin UEFI de FerrumBoot](./uefi.md) possède son propre projet Rust dans
 `bootloader/`. Il cible `x86_64-unknown-uefi` et utilise les protocoles du firmware.
-Sa V0.2 lit le noyau depuis le volume de démarrage dans `bootloader/src/volume.rs`.
+Sa V0.3 lit le noyau depuis le volume de démarrage dans `bootloader/src/volume.rs`.
 Le module `bootloader/src/kernel/` valide et charge l'ELF64, puis ajuste les
-adresses relatives. Le noyau reste en mémoire jusqu'au retour au firmware.
+adresses pour la future base virtuelle. `bootloader/src/paging.rs` écrit les
+tables de pages en mémoire. `bootloader/src/handoff.rs` conserve la pile,
+les tables, le noyau et les données de démarrage jusqu'au retour au firmware.
+Les tables restent inactives.
+
+Le crate [ferrum_boot_protocol](../libs/ferrum_boot_protocol/src/lib.rs) appartient
+au workspace racine. Le noyau le réexporte sous `ferrumos::boot::protocol`
+et FerrumBoot le référence par chemin. Les deux chemins utilisent la même
+taille de pile initiale. Le type UEFI provisoire et celui de `bootloader_api`
+ont des représentations différentes et ne sont pas interchangeables.
 Seul le chemin BIOS exécute le noyau avec l'ABI `BootInfo` et initialise les
 pilotes via `src/boot/`. Les deux scripts partagent la commande de compilation
 du noyau, le client QMP et les contrôles série de `scripts/boot.py`.

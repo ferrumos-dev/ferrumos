@@ -5,5 +5,7 @@
 
 extern crate alloc;
 
+pub mod handoff;
 pub mod kernel;
 pub mod memory;
+mod paging;

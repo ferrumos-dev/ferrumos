@@ -9,6 +9,7 @@ Utility scripts for the FerrumOS project.
 | `boot.py` | Build, launch or test the integrated root kernel BIOS image; Python 3.11+, outputs under `target/boot/` |
 | `test_boot.py` | Host self-tests for the root image builder orchestration and QEMU test client |
 | `uefi.py` | Build [FerrumBoot](../docs/uefi.md) and the kernel ELF, run under OVMF or compare the relocated ELF to guest RAM |
+| `uefi_memory.py` | Walk the inactive x86_64 page tables and check the boot protocol, guard page and memory descriptors from QEMU dumps |
 | `test_uefi.py` | Host tests for firmware detection, build failures, graphics, memory diagnostics and kernel image verification |
 | `kernel_tests/run.sh` | Run the kernel tests under QEMU, save the results and compare them with the baseline (local and CI) |
 | `kernel_tests/results.py` | Parse `cargo test` output into JSON, compare with the baseline, append to the CSV history |

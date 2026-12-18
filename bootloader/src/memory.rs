@@ -14,7 +14,7 @@ pub struct Summary {
 }
 
 /// Reason a snapshot cannot be used for diagnostics.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum MapError {
     /// The firmware supplied no descriptors.
     Empty,

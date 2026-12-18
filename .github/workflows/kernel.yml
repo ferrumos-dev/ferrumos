@@ -9,6 +9,8 @@ on:
       - "rust-toolchain.toml"
       - "tools/image-builder/**"
       - "bootloader/**"
+      - "libs/ferrum_boot_protocol/**"
+      - "scripts/uefi_memory.py"
       - "scripts/uefi.py"
       - "scripts/test_uefi.py"
       - "scripts/boot.py"
@@ -22,6 +24,8 @@ on:
       - "rust-toolchain.toml"
       - "tools/image-builder/**"
       - "bootloader/**"
+      - "libs/ferrum_boot_protocol/**"
+      - "scripts/uefi_memory.py"
       - "scripts/uefi.py"
       - "scripts/test_uefi.py"
       - "scripts/boot.py"
@@ -98,7 +102,7 @@ jobs:
 
   ferrumboot:
     if: github.repository_owner != 'EpitechPGE3-2025'
-    name: FerrumBoot UEFI kernel loading
+    name: FerrumBoot UEFI handoff preview
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -124,7 +128,7 @@ jobs:
           cargo doc --no-deps --features firmware --target x86_64-unknown-uefi --locked --offline
       - name: Test firmware selection and diagnostics
         run: python -m unittest discover -s scripts -p test_uefi.py -v
-      - name: Verify the relocated kernel in guest RAM, GOP, the memory map and Esc
+      - name: Verify guest RAM, page tables, stack guard, boot data, GOP and Esc
         id: uefi
         run: python scripts/uefi.py test --timeout 30
       - name: Preserve the EFI executable, kernel and VM diagnostics

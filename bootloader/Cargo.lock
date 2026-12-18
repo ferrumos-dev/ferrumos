@@ -28,12 +28,17 @@ checksum = "55dd888a213fc57e957abf2aa305ee3e8a28dbe05687a251f33b637cd46b0070"
 
 [[package]]
 name = "ferrum-bootloader"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "elf",
+ "ferrum_boot_protocol",
  "font8x8",
  "uefi",
 ]
+
+[[package]]
+name = "ferrum_boot_protocol"
+version = "0.1.0"
 
 [[package]]
 name = "font8x8"

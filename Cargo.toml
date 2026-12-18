@@ -9,6 +9,7 @@ publish = false
 
 [workspace]
 resolver = "2"
+members = ["libs/ferrum_boot_protocol"]
 exclude = [
     "bootloader",
     "POC/ferrumos_PoC",
@@ -23,6 +24,7 @@ exclude = [
 baremetal = []
 
 [dependencies]
+ferrum_boot_protocol = { path = "libs/ferrum_boot_protocol" }
 bootloader_api = "=0.11.15"
 font8x8 = { version = "=0.3.1", default-features = false, features = ["unicode"] }
 pc-keyboard = "=0.7.0"

@@ -12,7 +12,7 @@ use bootloader_api::{entry_point, BootInfo, BootloaderConfig};
 
 static BOOT_CONFIG: BootloaderConfig = {
     let mut config = BootloaderConfig::new_default();
-    config.kernel_stack_size = 128 * 1024;
+    config.kernel_stack_size = ferrum_boot_protocol::STACK_BYTES;
     config
 };
 

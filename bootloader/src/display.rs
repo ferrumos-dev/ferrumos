@@ -1,7 +1,7 @@
 //! Render directly through GOP. Only one scaled glyph lives on the stack.
 
 use core::fmt::{self, Write};
-use ferrum_bootloader::kernel::LoadedKernel;
+use ferrum_bootloader::handoff::PreparedBoot;
 use ferrum_bootloader::memory::Summary;
 use font8x8::{UnicodeFonts, BASIC_FONTS};
 use uefi::proto::console::gop::{BltOp, BltPixel, BltRegion, GraphicsOutput, PixelFormat};
@@ -13,7 +13,7 @@ const SUBTLE: BltPixel = BltPixel::new(150, 173, 198);
 const ACCENT: BltPixel = BltPixel::new(88, 226, 190);
 const DIVIDER: BltPixel = BltPixel::new(45, 64, 85);
 const WIDTH: usize = 304;
-const HEIGHT: usize = 200;
+const HEIGHT: usize = 244;
 const MAX_SCALE: usize = 4;
 
 pub(super) fn format_name(format: PixelFormat) -> &'static str {
@@ -111,9 +111,11 @@ impl Write for Line<'_, '_> {
 pub(super) fn render(
     gop: &mut GraphicsOutput,
     summary: &Summary,
-    kernel: &LoadedKernel,
+    plan: &PreparedBoot,
     serial: bool,
 ) -> Result {
+    let kernel = plan.kernel();
+    let info = plan.info();
     let mode = gop.current_mode_info();
     let (width, height) = mode.resolution();
     let scale = (width / (WIDTH + 16))
@@ -178,6 +180,17 @@ pub(super) fn render(
         ),
     )?;
     panel.row(164, "Entry", format_args!("{:#x}", kernel.entry()))?;
-    panel.fill(0, 182, WIDTH, 1, DIVIDER)?;
-    panel.text(0, 192, ACCENT, format_args!("[Esc] Return to firmware"))
+    panel.text(0, 184, ACCENT, format_args!("HANDOFF PREVIEW / INACTIVE"))?;
+    panel.row(
+        198,
+        "Paging",
+        format_args!("4 levels, {} tables", info.table_pages),
+    )?;
+    panel.row(
+        210,
+        "Stack",
+        format_args!("{} KiB + guard page", info.stack_bytes / 1024),
+    )?;
+    panel.fill(0, 226, WIDTH, 1, DIVIDER)?;
+    panel.text(0, 236, ACCENT, format_args!("[Esc] Return to firmware"))
 }

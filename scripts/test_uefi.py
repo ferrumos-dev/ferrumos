@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import uefi
+import uefi_memory
 
 
 class FirmwareTests(unittest.TestCase):
@@ -63,11 +64,11 @@ class FirmwareTests(unittest.TestCase):
 
 
 class DiagnosticsTests(unittest.TestCase):
-    LOG = """FERRUMBOOT_START version=0.2.0
+    LOG = """FERRUMBOOT_START version=0.3.0
 FERRUMBOOT_GOP width=16 height=12 stride=24 format=BGR
-FERRUMBOOT_REGION start=0x0 pages=2 type=CONVENTIONAL
-FERRUMBOOT_REGION start=0x2000 pages=1 type=RESERVED
-FERRUMBOOT_REGION start=0x3000 pages=1 type=CONVENTIONAL
+FERRUMBOOT_REGION start=0x0 pages=2 kind=7 attrs=0x0 type=CONVENTIONAL
+FERRUMBOOT_REGION start=0x2000 pages=1 kind=0 attrs=0x0 type=RESERVED
+FERRUMBOOT_REGION start=0x3000 pages=1 kind=7 attrs=0x0 type=CONVENTIONAL
 FERRUMBOOT_MAP regions=3 conventional_bytes=12288 largest_bytes=8192
 FERRUMBOOT_READY
 """
@@ -100,8 +101,8 @@ FERRUMBOOT_READY
 
 
 class KernelTests(unittest.TestCase):
-    LOG = """FERRUMBOOT_KERNEL file_bytes=512 base=0x8000 size=4096 entry=0x8100 segments=2 relocations=1
-FERRUMBOOT_REGION start=0x7000 pages=3 type=LOADER_DATA
+    LOG = """FERRUMBOOT_KERNEL file_bytes=512 base=0x8000 size=4096 entry=0xffffffff80000100 segments=2 relocations=1
+FERRUMBOOT_REGION start=0x7000 pages=3 kind=2 attrs=0xf type=LOADER_DATA
 """
 
     def setUp(self):
@@ -123,7 +124,7 @@ FERRUMBOOT_REGION start=0x7000 pages=3 type=LOADER_DATA
         struct.pack_into("<3Q", file, 352, 448, 8, 0x100)
         kernel.write_bytes(file)
         self.ram = file + bytearray(4096 - len(file))
-        struct.pack_into("<Q", self.ram, 448, 0x8100)
+        struct.pack_into("<Q", self.ram, 448, 0xffffffff80000100)
         self.qmp = Mock()
         self.qmp.execute.side_effect = self.dump
 
@@ -134,7 +135,7 @@ FERRUMBOOT_REGION start=0x7000 pages=3 type=LOADER_DATA
 
     def test_reads_the_relocated_kernel_from_the_reported_range(self):
         summary = uefi.verify_kernel(self.qmp, self.LOG)
-        self.assertEqual(summary["entry"], "0x8100")
+        self.assertEqual(summary["entry"], "0xffffffff80000100")
         self.qmp.execute.assert_called_once()
 
     def test_detects_an_incorrect_relocation_or_nonzero_bss(self):
@@ -145,12 +146,41 @@ FERRUMBOOT_REGION start=0x7000 pages=3 type=LOADER_DATA
             self.ram[byte] ^= 1
 
     def test_rejects_invalid_reports_before_reading_memory(self):
-        for old, new in [("LOADER_DATA", "CONVENTIONAL"), ("0x8000", "0x8001"),
-                         ("0x8100", "0x8200"), ("relocations=1", "relocations=0"),
+        for old, new in [("kind=2", "kind=7"), ("0x8000", "0x8001"),
+                         ("0xffffffff80000100", "0x8100"), ("relocations=1", "relocations=0"),
                          ("file_bytes=512", "file_bytes=510"), ("size=4096", "size=8192")]:
             with self.subTest(change=new), self.assertRaises(uefi.BootError):
                 uefi.verify_kernel(self.qmp, self.LOG.replace(old, new))
         self.qmp.execute.assert_not_called()
+
+
+class PagingTests(unittest.TestCase):
+    def setUp(self):
+        self.tables = bytearray(4 * 4096)
+        for level, slot in enumerate((511, 510, 0)):
+            struct.pack_into("<Q", self.tables, level * 4096 + slot * 8, 0x2003 + level * 4096)
+        struct.pack_into("<QQ", self.tables, 3 * 4096, 0x8001, (1 << 63) | 0x9003)
+
+    def test_follows_higher_half_pages_and_preserves_all_flags(self):
+        self.assertEqual(uefi_memory.walk_tables(self.tables, 0x1000), {
+            0xffffffff80000000: 0x8001,
+            0xffffffff80001000: (1 << 63) | 0x9003,
+        })
+
+    def test_rejects_cycles_out_of_pool_pages_and_bad_parent_permissions(self):
+        for entry in (0x1003, 0x5003, 0x2007, 0x2083):
+            with self.subTest(entry=entry), self.assertRaises(uefi.BootError):
+                struct.pack_into("<Q", self.tables, 511 * 8, entry)
+                uefi_memory.walk_tables(self.tables, 0x1000)
+
+    def test_expected_stack_has_no_guard_mapping_and_header_cannot_execute(self):
+        elf = bytes(64)
+        pages = uefi_memory.expected_pages(elf, 0x1000, 0x2000, 0x30000, 0x31000, 0x80000000, 4096)
+        bottom = uefi_memory.STACK_TOP - 128 * 1024
+        self.assertNotIn(bottom - 4096, pages)
+        self.assertNotIn(uefi_memory.STACK_TOP, pages)
+        self.assertEqual(pages[bottom], (1 << 63) | 0x2003)
+        self.assertEqual(pages[uefi_memory.INFO_BASE], (1 << 63) | 0x30001)
 
 
 if __name__ == "__main__":

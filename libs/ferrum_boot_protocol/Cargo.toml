@@ -1,0 +1,11 @@
+[package]
+name = "ferrum_boot_protocol"
+description = "Shared x86_64 boot data layout for FerrumBoot and FerrumOS"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.94"
+publish = false
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"

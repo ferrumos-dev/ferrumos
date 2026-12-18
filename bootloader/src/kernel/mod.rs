@@ -5,7 +5,7 @@
 
 mod relocations;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use alloc::vec::Vec;
 use elf::abi;
@@ -13,6 +13,7 @@ use elf::endian::LittleEndian;
 use elf::file::Class;
 use elf::segment::ProgramHeader;
 use elf::ElfBytes;
+use ferrum_boot_protocol::KERNEL_BASE;
 use uefi::boot::PAGE_SIZE;
 
 /// Maximum on-disk kernel size in bytes, checked before reading the file.
@@ -49,7 +50,7 @@ pub struct LoadedKernel {
     offset: usize,
     size: usize,
     entry_offset: u64,
-    segments: usize,
+    pub(crate) loads: Vec<ProgramHeader>,
     relocations: usize,
 }
 
@@ -126,13 +127,13 @@ impl LoadedKernel {
             let start = ph.p_vaddr as usize;
             image[start..start + data.len()].copy_from_slice(data);
         }
-        let relocations = relocations::apply(file, &dynamic, &loads, image)?;
+        let relocations = relocations::apply(file, &dynamic, &loads, image, KERNEL_BASE)?;
         Ok(Self {
             storage,
             offset,
             size,
             entry_offset: header.e_entry,
-            segments: loads.len(),
+            loads,
             relocations,
         })
     }
@@ -142,19 +143,19 @@ impl LoadedKernel {
         &self.storage[self.offset..self.offset + self.size]
     }
 
-    /// Current address of the first byte of the loaded image.
+    /// Physical placement under the firmware's identity mapping.
     pub fn base(&self) -> u64 {
         self.image().as_ptr() as u64
     }
 
-    /// Address of the entry under the current identity mapping.
+    /// Virtual entry in the prepared kernel address space.
     pub fn entry(&self) -> u64 {
-        self.base() + self.entry_offset
+        KERNEL_BASE + self.entry_offset
     }
 
     /// Number of loaded PT_LOAD segments.
     pub fn segments(&self) -> usize {
-        self.segments
+        self.loads.len()
     }
 
     /// Number of applied R_X86_64_RELATIVE relocations.
