@@ -85,11 +85,20 @@ class BootChecks(unittest.TestCase):
     def test_missing_ack_times_out(self):
         with tempfile.TemporaryDirectory() as temporary:
             log = Path(temporary) / "serial.log"
-            log.write_text("INPUT_LINE: tesxt\n", encoding="utf-8")
+            log.write_text("INPUT_LINE: helxp\n", encoding="utf-8")
             process = Mock()
             process.poll.return_value = None
             with self.assertRaisesRegex(boot.BootError, "timed out"):
                 boot.wait_for_serial(process, log, (boot.ACK,), time.monotonic() + 0.01)
+
+    def test_ack_without_shell_reply_times_out(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "serial.log"
+            log.write_text(f"{boot.ACK}\nerror: unknown command 'help'\n", encoding="utf-8")
+            process = Mock()
+            process.poll.return_value = None
+            with self.assertRaisesRegex(boot.BootError, "timed out"):
+                boot.wait_for_serial(process, log, (boot.ACK, boot.SHELL_REPLY), time.monotonic() + 0.01)
 
     def test_uniform_or_truncated_screenshot_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

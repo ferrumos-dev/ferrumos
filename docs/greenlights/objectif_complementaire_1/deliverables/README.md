@@ -1,6 +1,6 @@
 # Getting started with FerrumOS
 
-FerrumOS is an experimental x86_64 operating system written in Rust. The integrated kernel boots in QEMU, displays a text prompt and echoes the lines you type on a French AZERTY keyboard. The team uses separate prototypes to develop and test features such as scheduling and heap allocation.
+FerrumOS is an experimental x86_64 operating system written in Rust. The integrated kernel boots in QEMU and runs a small command shell (`help`, `version`, `clear`, `stats`) on a French AZERTY keyboard. The team uses separate prototypes to develop and test features such as scheduling and heap allocation.
 
 ## Get a working copy
 
@@ -40,9 +40,9 @@ rustup toolchain install nightly-2026-03-07 --profile minimal --component rust-s
 python scripts/boot.py test --timeout 30
 ```
 
-The script builds the BIOS image, boots it in QEMU, types and edits a line, then checks the serial response and framebuffer. Look for `PASS: boot, framebuffer and PS/2 keyboard`. If it fails, look in `target/boot/build.log` for compilation errors and `target/boot/results/` for VM diagnostics. The [boot guide](../../../boot.md) covers QEMU discovery and keyboard settings.
+The script builds the BIOS image, boots it in QEMU, types and edits `help`, then checks the shell's serial response and the framebuffer. Look for `PASS: boot, framebuffer, PS/2 keyboard and shell`. If it fails, look in `target/boot/build.log` for compilation errors and `target/boot/results/` for VM diagnostics. The [boot guide](../../../boot.md) covers QEMU discovery and keyboard settings.
 
-To try it yourself, run `python scripts/boot.py run`. Click the QEMU window, type a line at the `>` prompt and press Enter. The console echoes the line using a French AZERTY layout. Ctrl+Alt releases the keyboard and mouse. To build the image alone, run `python scripts/boot.py build`.
+To try it yourself, run `python scripts/boot.py run`. Click the QEMU window, type `help` at the `ferrum> ` prompt and press Enter (French AZERTY layout). Escape clears the line. Ctrl+Alt releases the keyboard and mouse. To build the image alone, run `python scripts/boot.py build`.
 
 ## Propose a change
 

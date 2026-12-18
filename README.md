@@ -1,6 +1,6 @@
 # FerrumOS
 
-FerrumOS is an experimental x86_64 operating system written in Rust. The integrated kernel boots in QEMU, displays a text prompt and echoes the lines you type on a French AZERTY keyboard. The team uses separate prototypes to develop and test features such as scheduling and heap allocation.
+FerrumOS is an experimental x86_64 operating system written in Rust. The integrated kernel boots in QEMU and runs a small command shell (`help`, `version`, `clear`, `stats`) on a French AZERTY keyboard. The team uses separate prototypes to develop and test features such as scheduling and heap allocation.
 
 **First contribution?** [Set up and run the host tests](./docs/greenlights/objectif_complementaire_1/deliverables/README.md) · [Boot FerrumOS in QEMU](#integrated-kernel) · [Choose a contribution](./docs/greenlights/objectif_complementaire_1/deliverables/contribution_scope.md) · [Submit a change](./CONTRIBUTING.md)
 
@@ -43,9 +43,10 @@ The project is structured around **4 team members**, each responsible for a dedi
 
 - BIOS boot under QEMU from the root project, with a framebuffer text console and COM1 diagnostics
 - Polled PS/2 keyboard input using French AZERTY, editable UTF-8 lines, Backspace, Enter and Escape
-- Host driver tests and an automated QEMU check of boot, keyboard editing and a nonblank framebuffer
+- Command shell at the `ferrum> ` prompt with `help`, `version`, `clear` and `stats` (statistics report "unavailable" until telemetry exists)
+- Host driver tests and an automated QEMU check of boot, keyboard editing, the `help` command and a nonblank framebuffer
 
-The input console echoes lines; it does not execute shell commands. Heap initialization,
+Heap initialization,
 timer interrupts, scheduling, filesystem services and user space remain integration work.
 See the [boot guide](./docs/boot.md) for the supported configuration and verification limits.
 
