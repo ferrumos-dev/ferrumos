@@ -5,7 +5,7 @@
 //!
 //!   cargo run --release -- [--output results.json]
 //!
-//! Protocol: docs/greenlights/objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md
+//! Protocol: docs/greenlights/mandatory_objective_1/kernel_heap/06_decision_prototype.md
 
 // The scenarios are line-by-line ports of the kernel experiments: keep their
 // arithmetic as written there rather than following newer clippy idioms.

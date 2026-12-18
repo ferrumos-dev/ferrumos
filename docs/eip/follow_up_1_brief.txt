@@ -1,0 +1,6 @@
+For this first follow-up, we will ask you to cover the following points:
+A pitch of your project.
+The current progress of the project.
+The project goals (where you want to be in one year).
+The team organization.
+The tasks each of you commits to completing before the next EIP follow-up (scheduled for October).

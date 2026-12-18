@@ -1,56 +1,58 @@
-# FerrumOS — Dossiers Détaillés (Compilation)
+# FerrumOS — Detailed Dossiers (Compilation)
 
-> Compilation des 5 dossiers détaillés du projet **FerrumOS**, un système d'exploitation développé intégralement en Rust dans une logique pédagogique et expérimentale.
+> Compilation of the 5 detailed dossiers of the **FerrumOS** project, an operating system developed entirely in Rust with a pedagogical and experimental approach.
+>
+> The source PDFs in this folder are in French; this page is an English rendering of their content.
 
-## Table des matières
+## Table of contents
 
-1. [Dossier 1 — Besoins Clients & Périmètre](#dossier-1--besoins-clients--périmètre)
-2. [Dossier 2 — Contexte Technologique & Conformité](#dossier-2--contexte-technologique--conformité)
-3. [Dossier 3 — Spécifications & Architecture](#dossier-3--spécifications--architecture)
-4. [Dossier 4 — Chiffrage & Dimensionnement Technique](#dossier-4--chiffrage--dimensionnement-technique)
-5. [Dossier 5 — Impacts, Risques & Responsabilité](#dossier-5--impacts-risques--responsabilité)
+1. [Dossier 1 — Client Needs & Scope](#dossier-1--client-needs--scope)
+2. [Dossier 2 — Technology Context & Compliance](#dossier-2--technology-context--compliance)
+3. [Dossier 3 — Specifications & Architecture](#dossier-3--specifications--architecture)
+4. [Dossier 4 — Costing & Technical Sizing](#dossier-4--costing--technical-sizing)
+5. [Dossier 5 — Impacts, Risks & Responsibility](#dossier-5--impacts-risks--responsibility)
 
 ---
 
-## Dossier 1 — Besoins Clients & Périmètre
+## Dossier 1 — Client Needs & Scope
 
-### 1. Vision et Objectifs Stratégiques
+### 1. Vision and strategic goals
 
-FerrumOS est un système d'exploitation développé intégralement en Rust dans une logique pédagogique et expérimentale.
+FerrumOS is an operating system developed entirely in Rust with a pedagogical and experimental approach.
 
-L'objectif est de maîtriser les couches fondamentales d'un OS moderne : démarrage, gestion mémoire, interruptions, ordonnancement et architecture noyau.
+The goal is to master the fundamental layers of a modern OS: boot, memory management, interrupts, scheduling and kernel architecture.
 
-Le projet vise une compréhension profonde plutôt qu'une logique concurrentielle vis-à-vis des systèmes existants.
+The project aims for deep understanding rather than competing with existing systems.
 
-### 2. Analyse des Parties Prenantes
+### 2. Stakeholder analysis
 
-- Les utilisateurs principaux sont des étudiants en informatique systèmes et des développeurs bas niveau.
-- Les enseignants et évaluateurs constituent une partie prenante indirecte.
-- Les attentes portent sur la lisibilité, la justification des choix techniques et la rigueur méthodologique.
+- The main users are systems computing students and low-level developers.
+- Teachers and evaluators are an indirect stakeholder.
+- Expectations focus on readability, justification of the technical choices and methodological rigor.
 
-### 3. Personas Détaillés
+### 3. Detailed personas
 
-- **Persona 1** : Étudiant en systèmes souhaitant comprendre les mécanismes internes d'un OS.
-- **Persona 2** : Développeur expérimenté désirant expérimenter des modules noyau et algorithmes d'ordonnancement.
+- **Persona 1**: A systems student who wants to understand the internal mechanisms of an OS.
+- **Persona 2**: An experienced developer who wants to experiment with kernel modules and scheduling algorithms.
 
-Les besoins incluent documentation claire, modularité et environnement testable.
+Their needs include clear documentation, modularity and a testable environment.
 
-### 4. Backlog Produit et Priorisation
+### 4. Product backlog and prioritization
 
-La méthode **MoSCoW** a été utilisée pour prioriser les fonctionnalités.
+The **MoSCoW** method was used to prioritize the features.
 
-- **Must Have** : Bootloader, Kernel minimal, Paging mémoire, Interruptions, Shell minimal.
-- **Should Have** : Logs, gestion multitâche avancée.
-- **Could Have** : Système de fichiers simple.
-- **Won't Have** : Interface graphique, multi-utilisateur avancé.
+- **Must Have**: Bootloader, minimal kernel, memory paging, interrupts, minimal shell.
+- **Should Have**: Logs, advanced multitasking.
+- **Could Have**: Simple file system.
+- **Won't Have**: Graphical interface, advanced multi-user.
 
-### 5. Définition du MVP
+### 5. MVP definition
 
-Le MVP consiste en un système capable de démarrer en machine virtuelle, initialiser la mémoire, gérer des interruptions et exécuter un shell minimal.
+The MVP is a system able to boot in a virtual machine, initialize memory, handle interrupts and run a minimal shell.
 
-La validation repose sur la stabilité en environnement QEMU et l'absence d'erreurs mémoire critiques.
+Validation relies on stability in the QEMU environment and on the absence of critical memory errors.
 
-### Schéma explicatif — Périmètre du MVP
+### Explanatory diagram — MVP scope
 
 ```
 [QEMU / VM]
@@ -59,314 +61,314 @@ La validation repose sur la stabilité en environnement QEMU et l'absence d'erre
 [Bootloader]
       |
       v
-[Kernel minimal]
+[Minimal kernel]
   |     |      |
-  |     |      +--> Interruptions
-  |     +---------> Gestion memoire (paging)
-  +---------------> Shell minimal (CLI)
+  |     |      +--> Interrupts
+  |     +---------> Memory management (paging)
+  +---------------> Minimal shell (CLI)
 
-Objectif MVP : boot stable + memoire + interruptions + shell
+MVP goal: stable boot + memory + interrupts + shell
 ```
 
-### Tableau — Rôle et priorité des blocs
+### Table — Role and priority of the blocks
 
-| Bloc | Rôle dans le MVP | Priorité |
+| Block | Role in the MVP | Priority |
 | --- | --- | --- |
-| Bootloader | Initialise le démarrage | Must Have |
-| Kernel minimal | Base d'exécution du système | Must Have |
-| Paging mémoire | Gestion mémoire et isolation | Must Have |
-| Interruptions | Gestion des événements matériels / système | Must Have |
-| Shell minimal | Interaction utilisateur en CLI | Must Have |
-| Logs | Observabilité et debug | Should Have |
-| Multitâche avancé | Exécution concurrente évoluée | Should Have |
-| Système de fichiers simple | Persistance de base | Could Have |
-| Interface graphique | Hors périmètre du MVP | Won't Have |
+| Bootloader | Starts the boot process | Must Have |
+| Minimal kernel | Execution base of the system | Must Have |
+| Memory paging | Memory management and isolation | Must Have |
+| Interrupts | Handling hardware / system events | Must Have |
+| Minimal shell | CLI user interaction | Must Have |
+| Logs | Observability and debugging | Should Have |
+| Advanced multitasking | Advanced concurrent execution | Should Have |
+| Simple file system | Basic persistence | Could Have |
+| Graphical interface | Outside the MVP scope | Won't Have |
 
-### Schéma de validation du MVP
+### MVP validation checklist
 
-- **Critère 1** : Démarrage reproductible dans QEMU
-- **Critère 2** : Aucune erreur mémoire critique
-- **Critère 3** : Shell minimal exécutable après boot
+- **Criterion 1**: Reproducible boot in QEMU
+- **Criterion 2**: No critical memory error
+- **Criterion 3**: Minimal shell runs after boot
 
 ---
 
-## Dossier 2 — Contexte Technologique & Conformité
+## Dossier 2 — Technology Context & Compliance
 
-### 1. Benchmark et État de l'Art
+### 1. Benchmark and state of the art
 
-Une analyse comparative conceptuelle avec les systèmes Unix modernes a été réalisée.
+A conceptual comparative analysis with modern Unix systems was carried out.
 
-FerrumOS adopte une architecture volontairement simplifiée pour favoriser la compréhension.
+FerrumOS deliberately adopts a simplified architecture to make it easier to understand.
 
-L'étude montre l'intérêt d'un noyau maîtrisé et modulaire pour l'apprentissage.
+The study shows the value of a controlled, modular kernel for learning.
 
-### 2. Choix Technologique : Rust
+### 2. Technology choice: Rust
 
-- Rust a été choisi pour sa sécurité mémoire native et son modèle d'ownership.
-- La limitation des blocs `unsafe` permet de réduire drastiquement les risques de corruption mémoire.
-- Le langage permet un contrôle bas niveau adapté au développement d'un noyau.
+- Rust was chosen for its native memory safety and its ownership model.
+- Limiting `unsafe` blocks drastically reduces the risk of memory corruption.
+- The language provides low-level control suited to kernel development.
 
-### 3. Audit Sécurité
+### 3. Security audit
 
-- Isolation stricte espace noyau / utilisateur.
-- Audit manuel des zones critiques.
-- Tests de robustesse et scénarios de charge.
+- Strict isolation between kernel and user space.
+- Manual audit of critical areas.
+- Robustness tests and load scenarios.
 
-### 4. Conformité Légale et Accessibilité
+### 4. Legal compliance and accessibility
 
-- Aucune donnée personnelle collectée : impact RGPD nul.
-- Documentation structurée selon principes d'accessibilité numérique.
-- Navigation clavier et contraste validés.
+- No personal data collected: no GDPR impact.
+- Documentation structured according to digital accessibility principles.
+- Keyboard navigation and contrast validated.
 
-### 5. Matrice de Compétences
+### 5. Skills matrix
 
-- **Rust** : niveau intermédiaire avec montée en compétence kernel.
-- **Architecture systèmes** : progression continue.
-- **CI/CD et gestion de version** : maîtrisés.
+- **Rust**: intermediate level, growing into kernel work.
+- **Systems architecture**: continuous progress.
+- **CI/CD and version control**: mastered.
 
-### Schéma explicatif — Positionnement Rust dans FerrumOS
+### Explanatory diagram — Role of Rust in FerrumOS
 
 ```
-[Developpement noyau]
+[Kernel development]
         |
-        +--> Controle bas niveau
+        +--> Low-level control
         +--> Performance
-        +--> Securite memoire (ownership)
-        +--> Reduction des corruptions memoire
+        +--> Memory safety (ownership)
+        +--> Fewer memory corruptions
                  |
-                 +--> Limitation des blocs unsafe
+                 +--> Limited unsafe blocks
 ```
 
-### Schéma explicatif — Séparation des espaces
+### Explanatory diagram — Separation of spaces
 
 ```
-[Espace utilisateur]
-     | (appels systeme / interface)
+[User space]
+     | (system calls / interface)
      v
 ----------------------------
-[Frontiere de protection]
+[Protection boundary]
 ----------------------------
      |
      v
-[Espace noyau]
- - memoire
- - interruptions
- - ordonnanceur
+[Kernel space]
+ - memory
+ - interrupts
+ - scheduler
  - drivers
 ```
 
-### Tableau — Axes de conformité et sécurité
+### Table — Compliance and security areas
 
-| Axe | Mesure citée | Effet attendu |
+| Area | Stated measure | Expected effect |
 | --- | --- | --- |
-| Sécurité | Isolation noyau / utilisateur | Réduction du risque de propagation |
-| Qualité | Audit manuel zones critiques | Vérification des points sensibles |
-| Robustesse | Tests de charge | Détection de comportements instables |
-| Conformité | Pas de données personnelles | Impact RGPD nul |
-| Accessibilité | Navigation clavier + contraste | Documentation plus inclusive |
+| Security | Kernel / user isolation | Lower risk of propagation |
+| Quality | Manual audit of critical areas | Sensitive points checked |
+| Robustness | Load tests | Unstable behavior detected |
+| Compliance | No personal data | No GDPR impact |
+| Accessibility | Keyboard navigation + contrast | More inclusive documentation |
 
 ---
 
-## Dossier 3 — Spécifications & Architecture
+## Dossier 3 — Specifications & Architecture
 
-### 1. Architecture Générale (C4 Model)
+### 1. General architecture (C4 model)
 
-- Architecture en couches : **Boot → Kernel → Drivers → Services → Programmes**.
-- Le noyau constitue le cœur décisionnel (CPU, mémoire, interruptions).
-- Les services étendent progressivement les fonctionnalités.
+- Layered architecture: **Boot → Kernel → Drivers → Services → Programs**.
+- The kernel is the decision-making core (CPU, memory, interrupts).
+- Services progressively extend the features.
 
-### 2. Gestion Mémoire
+### 2. Memory management
 
-- Implémentation du paging x86_64.
-- Isolation stricte des espaces mémoire.
-- Allocateur personnalisé et contrôlé.
+- Implementation of x86_64 paging.
+- Strict isolation of memory spaces.
+- Custom, controlled allocator.
 
-### 3. Ordonnancement
+### 3. Scheduling
 
-- Algorithme **Round Robin** pour le MVP.
-- Perspectives d'évolution vers priorités et multiprocesseur.
+- **Round Robin** algorithm for the MVP.
+- Possible evolution toward priorities and multiprocessor support.
 
-### 4. Design et Parcours Utilisateur
+### 4. Design and user journey
 
-- Shell CLI minimaliste.
-- Parcours : **Boot → Kernel → Shell → Commandes**.
-- Approche volontairement sobre pour clarté pédagogique.
+- Minimalist CLI shell.
+- Journey: **Boot → Kernel → Shell → Commands**.
+- Deliberately plain approach for educational clarity.
 
-### Schéma explicatif — Architecture en couches
+### Explanatory diagram — Layered architecture
 
 ```
 +---------------------------+
-|        Programmes         |
+|         Programs          |
 +---------------------------+
 |         Services          |
 +---------------------------+
 |          Drivers          |
 +---------------------------+
 |          Kernel           |
-| CPU | Memoire | IRQ | RR  |
+| CPU | Memory | IRQ | RR   |
 +---------------------------+
 |        Bootloader         |
 +---------------------------+
 ```
 
-### Schéma explicatif — Gestion mémoire (paging, vue simplifiée)
+### Explanatory diagram — Memory management (paging, simplified view)
 
 ```
-Processus / Kernel
+Process / Kernel
         |
         v
-[Adresse virtuelle]
+[Virtual address]
         |
         v
-[Tables de pages x86_64]
+[x86_64 page tables]
         |
         v
-[Adresse physique]
+[Physical address]
 
-Contraintes MVP :
-- isolation stricte
-- allocateur controle
-- acces memoire maitrises
+MVP constraints:
+- strict isolation
+- controlled allocator
+- controlled memory access
 ```
 
-### Schéma explicatif — Ordonnancement Round Robin (MVP)
+### Explanatory diagram — Round Robin scheduling (MVP)
 
 ```
-File des taches : [T1] -> [T2] -> [T3] -> [T1] -> ...
+Task queue: [T1] -> [T2] -> [T3] -> [T1] -> ...
 
-Principe :
-1) Temps CPU attribue a T1
-2) Expiration du quantum
-3) Passage a la tache suivante
-4) Rotation continue
+Principle:
+1) CPU time given to T1
+2) Quantum expires
+3) Switch to the next task
+4) Continuous rotation
 ```
 
-### Tableau — États et évolutions prévues
+### Table — States and planned evolutions
 
-| Composant | État MVP | Évolution prévue |
+| Component | MVP state | Planned evolution |
 | --- | --- | --- |
-| Paging x86_64 | Cible d'implémentation | Optimisations futures |
-| Isolation mémoire | Exigence forte | Renforcement continu |
-| Ordonnancement | Round Robin | Priorités + multiprocesseur |
-| Interface | Shell CLI minimaliste | Fonctions CLI enrichies |
+| x86_64 paging | Implementation target | Future optimizations |
+| Memory isolation | Strong requirement | Continuous strengthening |
+| Scheduling | Round Robin | Priorities + multiprocessor |
+| Interface | Minimalist CLI shell | Richer CLI features |
 
 ---
 
-## Dossier 4 — Chiffrage & Dimensionnement Technique
+## Dossier 4 — Costing & Technical Sizing
 
-### 1. Ressources Techniques
+### 1. Technical resources
 
-- Développement via QEMU.
-- Gestion de version Git et intégration continue.
-- Hébergement documentation et dépôt distant.
+- Development with QEMU.
+- Git version control and continuous integration.
+- Documentation hosting and remote repository.
 
-### 2. Analyse CAPEX / OPEX
+### 2. CAPEX / OPEX analysis
 
-- **CAPEX** : 0 € (outils open-source).
-- **OPEX** : environ 26 €/mois (hébergement, domaine).
-- **Projection version serveur** : +20 €/mois.
+- **CAPEX**: €0 (open-source tools).
+- **OPEX**: about €26/month (hosting, domain).
+- **Server version projection**: +€20/month.
 
-### 3. Viabilité et Scalabilité
+### 3. Viability and scalability
 
-- Architecture modulaire favorisant l'évolution.
-- Projection de coûts maîtrisés à l'échelle.
-- Possibilité de migration vers support bare-metal.
+- Modular architecture that supports evolution.
+- Projected costs kept under control at scale.
+- Possible migration to bare-metal support.
 
-### Schéma explicatif — Environnement technique
+### Explanatory diagram — Technical environment
 
 ```
-[Poste de dev]
+[Dev machine]
    |
-   +--> QEMU (tests VM)
+   +--> QEMU (VM tests)
    +--> Git (versioning)
    +--> CI/CD (validation)
-   +--> Depot distant + documentation
+   +--> Remote repository + documentation
 ```
 
-### Tableau — CAPEX / OPEX
+### Table — CAPEX / OPEX
 
-| Catégorie | Valeur source | Commentaire explicatif |
+| Category | Source value | Explanatory comment |
 | --- | --- | --- |
-| CAPEX | 0 € | Outils open-source, pas de dépense initiale matérielle |
-| OPEX actuel | ~26 €/mois | Hébergement + domaine |
-| Projection serveur | +20 €/mois | Extension de capacité / services |
+| CAPEX | €0 | Open-source tools, no initial hardware spending |
+| Current OPEX | ~€26/month | Hosting + domain |
+| Server projection | +€20/month | Extra capacity / services |
 
-### Schéma explicatif — Projection de coûts
+### Explanatory diagram — Cost projection
 
 ```
-OPEX mensuel actuel          : ########################## 26
-Projection + version serveur : ############################################## 46
+Current monthly OPEX            : ########################## 26
+Projection + server version     : ############################################## 46
 ```
 
-**Lecture :**
-- Base actuelle = 26 €/mois
-- Avec version serveur = 46 €/mois estimé
+**Reading:**
+- Current base = €26/month
+- With a server version = €46/month (estimate)
 
-### Scalabilité
+### Scalability
 
-- La modularité réduit le coût de changement.
-- La migration bare-metal est présentée comme une possibilité d'évolution technique.
+- Modularity reduces the cost of change.
+- Bare-metal migration is presented as a possible technical evolution.
 
 ---
 
-## Dossier 5 — Impacts, Risques & Responsabilité
+## Dossier 5 — Impacts, Risks & Responsibility
 
-### 1. Matrice des Risques
+### 1. Risk matrix
 
-- **Bug mémoire** : impact critique, mitigation via tests intensifs.
-- **Complexité technique** : documentation continue.
-- **Montée en compétence** : progressive.
+- **Memory bug**: critical impact, mitigated through intensive testing.
+- **Technical complexity**: continuous documentation.
+- **Skill growth**: gradual.
 
-### 2. Green IT & RSE
+### 2. Green IT & CSR
 
-- Code minimaliste.
-- Optimisation des ressources.
-- Absence de dépendances inutiles.
+- Minimalist code.
+- Resource optimization.
+- No unnecessary dependencies.
 
-### 3. Résilience & Continuité
+### 3. Resilience & continuity
 
-- Sauvegardes Git régulières.
-- Images VM stables.
-- Pipeline CI/CD pour validation continue.
+- Regular Git backups.
+- Stable VM images.
+- CI/CD pipeline for continuous validation.
 
-### Tableau — Risques et impacts
+### Table — Risks and impacts
 
-| Risque / axe | Impact | Mesure / observation |
+| Risk / area | Impact | Measure / observation |
 | --- | --- | --- |
-| Bug mémoire | Critique | Mitigation via tests intensifs |
-| Complexité technique | Élevé (implicite) | Documentation continue |
-| Montée en compétence | Progressive | Approche incrémentalement maîtrisable |
-| Green IT & RSE | Positif | Code minimaliste, optimisation, peu de dépendances |
-| Continuité | Positif | Sauvegardes Git, images VM, CI/CD |
+| Memory bug | Critical | Mitigated through intensive testing |
+| Technical complexity | High (implicit) | Continuous documentation |
+| Skill growth | Gradual | Incremental, manageable approach |
+| Green IT & CSR | Positive | Minimalist code, optimization, few dependencies |
+| Continuity | Positive | Git backups, VM images, CI/CD |
 
-### Schéma explicatif — Boucle de résilience / continuité
-
-```
-[Developpement]
-      |
-      v
-[Commit Git] -> [Sauvegarde]
-      |
-      v
-[Pipeline CI/CD]
-      |
-      v
-[Validation continue]
-      |
-      v
-[Image VM stable]
-      |
-      +--> reprise rapide / continuation
-```
-
-### Schéma explicatif — Logique Green IT
+### Explanatory diagram — Resilience / continuity loop
 
 ```
-Moins de dependances
+[Development]
+      |
+      v
+[Git commit] -> [Backup]
+      |
+      v
+[CI/CD pipeline]
+      |
+      v
+[Continuous validation]
+      |
+      v
+[Stable VM image]
+      |
+      +--> quick recovery / continuation
+```
+
+### Explanatory diagram — Green IT logic
+
+```
+Fewer dependencies
         +
-Code minimaliste
+Minimalist code
         +
-Optimisation des ressources
+Resource optimization
         =
-Empreinte logicielle mieux maitrisee
+Better-controlled software footprint
 ```

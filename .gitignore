@@ -23,8 +23,8 @@ Thumbs.db
 # Logs
 *.log
 # Comptes rendus generes localement
-docs/greenlights/objecitf_obligatoire_1/tas_noyau/experiences/*.pdf
-docs/greenlights/objecitf_obligatoire_1/tas_noyau/experiences/*.html
+docs/greenlights/mandatory_objective_1/kernel_heap/experiments/*.pdf
+docs/greenlights/mandatory_objective_1/kernel_heap/experiments/*.html
 
 # Resultats locaux des tests noyau (scripts/kernel_tests/run.sh)
 kernel-test-results/
@@ -33,8 +33,8 @@ kernel-test-results/
 __pycache__/
 
 # Preuves de l'objectif 1 : journaux QEMU conservés volontairement
-!docs/greenlights/objecitf_obligatoire_1/tas_noyau/results/**/*.log
-!docs/greenlights/objecitf_obligatoire_1/tas_noyau/experiences/logs/*.log
+!docs/greenlights/mandatory_objective_1/kernel_heap/results/**/*.log
+!docs/greenlights/mandatory_objective_1/kernel_heap/experiments/logs/*.log
 
 # Veille locale (scripts/veille/check_sources.py)
 veille-state.json

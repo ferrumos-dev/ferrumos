@@ -1,0 +1,4 @@
+elias: technical UI, not low level (shell, etc.)
+rayan: technical UI for dynamic memory (dynamic task/performance manager with optimized memory and CPU, GPU, RAM, storage stats), optimization AI
+mathias: low-level kernel technical work, other technical work
+benj: kernel technical work, bootloader, drivers, VM compatibility, optimization AI

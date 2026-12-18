@@ -1,16 +1,16 @@
-## Changement
+## Change
 
-Décrire le comportement modifié, le prototype concerné et la tâche liée.
+Describe the changed behavior, the prototype involved and the related task.
 
-## Vérifications
+## Checks
 
-| Contrôle | Commande ou lien | Résultat et cible |
+| Check | Command or link | Result and target |
 | --- | --- | --- |
-| Formatage et Clippy | | |
-| Compilation et tests | | |
-| QEMU si concerné | | |
+| Formatting and Clippy | | |
+| Build and tests | | |
+| QEMU if relevant | | |
 
-- [ ] Contrats et documentation mis à jour si concernés.
-- [ ] Écarts de vérification, risques et décisions à relire indiqués.
+- [ ] Contracts and documentation updated if relevant.
+- [ ] Verification gaps, risks and decisions to review are stated.
 
-Guide de contribution dans `CONTRIBUTING.md`.
+Contribution guide in `CONTRIBUTING.md`.

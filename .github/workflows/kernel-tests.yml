@@ -80,7 +80,7 @@ jobs:
         run: cargo test
       - name: Decision prototype benchmark (research/heap-allocator/bench)
         working-directory: research/heap-allocator/bench
-        # Deterministic columns must match docs/greenlights/objecitf_obligatoire_1/tas_noyau/06_prototype_decision.md;
+        # Deterministic columns must match docs/greenlights/mandatory_objective_1/kernel_heap/06_decision_prototype.md;
         # timings depend on the runner and are only indicative.
         run: cargo run --release --locked -- --output bench.json | tee -a "$GITHUB_STEP_SUMMARY"
 

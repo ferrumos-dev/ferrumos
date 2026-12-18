@@ -32,7 +32,7 @@ P0 désigne un contrôle bloquant proposé avant fusion ou avant activation du c
 | P0 | Hôte, formatage, compilation, Clippy et T01–T08 | Contrôles au vert et journaux associés à la révision |
 | P0 | QEMU autonome, succès et contrôle négatif | Mode long, huit `PASS` nommés et résumé `passed=8 failed=0` avec code 33. Panique volontaire marquée, code 35 et absence de résumé de succès pour le contrôle négatif |
 | P0 | QEMU intégré, démarrage → timer → sélection → tâche | L’image atteint le noyau. Un tick est traité et acquitté. Deux tâches montrent qu’elles progressent. Les compteurs distinguent ticks et changements de contexte réellement exécutés. Conserver la console série et les assertions |
-| P0 | QEMU intégré, allocation → épuisement → libération | L’épuisement suit l’erreur définie par le contrat. Après libération, le bloc peut être réalloué et le relevé mémoire reste cohérent. Conserver les relevés avant, après et après récupération. Couvert sur le PoC d’ordonnancement par `experiment_2` et `experiment_3` avec l’allocateur à liste chaînée : [mesures avant](../../objecitf_obligatoire_1/tas_noyau/experiences/compte_rendu_experiences_3_4_5.md), [intégration](../../objecitf_obligatoire_1/tas_noyau/09_integration.md) et [automatisation QEMU](./automatisation_tests_qemu.md) |
+| P0 | QEMU intégré, allocation → épuisement → libération | L’épuisement suit l’erreur définie par le contrat. Après libération, le bloc peut être réalloué et le relevé mémoire reste cohérent. Conserver les relevés avant, après et après récupération. Couvert sur le PoC d’ordonnancement par `experiment_2` et `experiment_3` avec l’allocateur à liste chaînée : [mesures avant](../../mandatory_objective_1/kernel_heap/experiments/experiments_3_4_5_report.md), [intégration](../../mandatory_objective_1/kernel_heap/09_integration.md) et [automatisation QEMU](./automatisation_tests_qemu.md) |
 | P1 | QEMU intégré, faute en espace utilisateur | Quand Ring 3 est disponible, la tâche fautive est arrêtée et ses ressources sont récupérées. Le noyau et une autre tâche restent actifs. Un pointeur utilisateur invalide suit le chemin d’erreur prévu. Conserver le journal et les compteurs |
 
 Pour une politique d’ordonnancement, vérifier l’ordre de sélection, les priorités égales, la progression des tâches moins prioritaires et la saturation. Fixer les critères avant de mesurer. Les traces doivent identifier les ticks simulés et les changements de contexte effectivement exécutés.
@@ -45,7 +45,7 @@ Les huit succès renseignent le nombre de cas exécutés. Mesurer la couverture 
 
 Sources — archive du PoC FerrumOS x86_64, journaux et manifestes associés. Dépôt FerrumOS, `.github/workflows/ci.yml` et `POC/ferrum_Poc_adaptative_sheduller/src/scheduler.rs`. Technical Track – Student Guide, Tech 4, pp. 9–11 et 20–21.
 
-[Scénarios de priorité S01 à S07](../../objecitf_obligatoire_1/ordonnancement_a_priorites.md#scénarios-dacceptation-à-exécuter) · [Guide QEMU](./exploitation_qemu.md)
+[Scénarios de priorité S01 à S07](../../mandatory_objective_1/priority_scheduling.md#acceptance-scenarios-to-run) · [Guide QEMU](./exploitation_qemu.md)
 
 ## Ajouter un test et l’associer à une preuve
 

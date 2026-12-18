@@ -1,198 +1,193 @@
-# Démarrer et vérifier FerrumOS
+# Booting and checking FerrumOS
 
-Le noyau du projet racine démarre dans QEMU, affiche une console texte dans le
-framebuffer et reçoit les touches d'un clavier PS/2. Le code exécuté vient de
-`src/` ; aucun exécutable des PoC n'est utilisé pour construire cette image.
+The root project's kernel boots in QEMU, shows a text console in the framebuffer
+and receives keystrokes from a PS/2 keyboard. The code that runs comes from
+`src/`; no PoC executable is used to build this image.
 
-La console affiche les caractères saisis et permet de corriger une ligne. Elle
-ne possède pas encore de parser ni de commandes de shell. Le jalon couvert ici
-est le démarrage, l'affichage, les diagnostics et la saisie.
+The console displays the typed characters and lets you correct a line. It does
+not yet have a parser or shell commands. The milestone covered here is boot,
+display, diagnostics and input.
 
-## Préparer les outils
+## Set up the tools
 
-Installer `rustup`, Python **3.11 ou plus récent** et QEMU x86_64. Depuis la racine
-du dépôt, préparer les chaînes épinglées :
+Install `rustup`, Python **3.11 or newer** and QEMU x86_64. From the repository
+root, install the pinned toolchains:
 
 ```sh
 rustup toolchain install 1.94.0 --profile minimal --component rustfmt,clippy --target x86_64-unknown-none
 rustup toolchain install nightly-2026-03-07 --profile minimal --component rust-src,llvm-tools-preview,rustfmt,clippy
 ```
 
-La première construction télécharge également les dépendances verrouillées dans
-les deux `Cargo.lock`. Elle nécessite le réseau. Les versions ont des rôles
-distincts :
+The first build also downloads the dependencies locked in the two `Cargo.lock`
+files, so it needs network access. The versions have distinct roles:
 
-| Composant | Chaîne et dépendances |
+| Component | Toolchain and dependencies |
 | --- | --- |
-| Bibliothèque et noyau dans `src/` | Rust `1.94.0`, cible intégrée `x86_64-unknown-none` |
-| Interface de démarrage du noyau | `bootloader_api = 0.11.15` |
-| Constructeur d'image hôte dans `tools/image-builder/` | `nightly-2026-03-07`, `bootloader = 0.11.15`, support BIOS uniquement |
-| Affichage et décodage clavier | `font8x8 = 0.3.1`, `pc-keyboard = 0.7.0` |
+| Library and kernel in `src/` | Rust `1.94.0`, built-in target `x86_64-unknown-none` |
+| Kernel boot interface | `bootloader_api = 0.11.15` |
+| Host image builder in `tools/image-builder/` | `nightly-2026-03-07`, `bootloader = 0.11.15`, BIOS support only |
+| Display and keyboard decoding | `font8x8 = 0.3.1`, `pc-keyboard = 0.7.0` |
 
-Le constructeur d'image possède son propre manifeste, lockfile et fichier de
-chaîne Rust. Il est exclu du workspace racine, comme les PoC, `libs/ferrum_alloc`
-et le banc `research/heap-allocator/bench`. Les commandes du lanceur sélectionnent
-explicitement la chaîne attendue pour chaque étape ; une chaîne héritée du terminal
-ne remplace pas celle du noyau ou du constructeur.
+The image builder has its own manifest, lockfile and Rust toolchain file. It is
+excluded from the root workspace, like the PoCs, `libs/ferrum_alloc` and the
+`research/heap-allocator/bench` benchmark. The launcher commands explicitly select
+the expected toolchain for each step; a toolchain inherited from the terminal does
+not replace the kernel's or the builder's.
 
-Sur Linux, installer le paquet `qemu-system-x86` de la distribution. Sous Windows,
-le lanceur cherche `qemu-system-x86_64` dans `PATH`, puis à l'emplacement
-`%ProgramFiles%\qemu\qemu-system-x86_64.exe`. Pour une installation différente,
-définir la variable `QEMU` avec le chemin de l'exécutable, sans arguments :
+On Linux, install your distribution's `qemu-system-x86` package. On Windows, the
+launcher looks for `qemu-system-x86_64` in `PATH`, then at
+`%ProgramFiles%\qemu\qemu-system-x86_64.exe`. For a different installation, set
+the `QEMU` variable to the path of the executable, without arguments:
 
 ```powershell
-$env:QEMU = 'D:\Outils\qemu\qemu-system-x86_64.exe'
+$env:QEMU = 'D:\Tools\qemu\qemu-system-x86_64.exe'
 ```
 
-Sur un système POSIX :
+On a POSIX system:
 
 ```sh
-export QEMU=/chemin/vers/qemu-system-x86_64
+export QEMU=/path/to/qemu-system-x86_64
 ```
 
-## Construire et lancer
+## Build and run
 
-Depuis la racine du dépôt :
+From the repository root:
 
 ```sh
 python scripts/boot.py build
 python scripts/boot.py run
 ```
 
-Utiliser `python3` si c'est le nom de Python 3 sur le poste. `build` construit le
-noyau puis l'image `target/boot/ferrumos-bios.img`. `run` reconstruit également
-l'image avant de lancer QEMU. Une étape en échec interrompt la commande ; le lanceur
-ne réutilise pas une ancienne image après une erreur de compilation.
+Use `python3` if that is the name of Python 3 on your machine. `build` builds the
+kernel, then the image `target/boot/ferrumos-bios.img`. `run` also rebuilds the
+image before starting QEMU. A failing step stops the command; the launcher does
+not reuse an old image after a build error.
 
-La fenêtre affiche la version de FerrumOS et une invite `>`. Cliquer à l'intérieur
-pour saisir du texte. `Ctrl+Alt` libère la capture clavier/souris de QEMU.
+The window shows the FerrumOS version and a `>` prompt. Click inside it to type
+text. `Ctrl+Alt` releases QEMU's keyboard/mouse capture.
 
-| Saisie | Comportement |
+| Input | Behavior |
 | --- | --- |
-| Lettres et symboles | Disposition **AZERTY française**, caractères UTF-8 affichables, Shift, Caps Lock et AltGr |
-| Retour arrière | Retire le dernier caractère complet, y compris un caractère accentué |
-| Échap | Efface la ligne en cours |
-| Entrée | Termine la ligne, écrit son contenu dans le journal série et affiche une nouvelle invite |
-| Ligne pleine | Les caractères supplémentaires sont ignorés ; les caractères déjà saisis restent intacts |
+| Letters and symbols | **French AZERTY** layout, printable UTF-8 characters, Shift, Caps Lock and AltGr |
+| Backspace | Removes the last whole character, including an accented character |
+| Escape | Clears the current line |
+| Enter | Ends the line, writes its content to the serial log and shows a new prompt |
+| Full line | Extra characters are ignored; the characters already typed stay intact |
 
-La ligne contient au maximum **128 octets UTF-8**, donc éventuellement moins de
-128 caractères. Les touches de navigation, raccourcis de contrôle et touches de
-fonction ne sont pas interprétés comme des commandes. La console ne traite pas
-les touches mortes/compositions. Tab n'insère pas de caractère dans la ligne.
-La disposition US existe dans l'API du pilote ; le démarrage sélectionne AZERTY.
-La police couvre ASCII et Latin-1. Un autre caractère, comme le symbole euro,
-apparaît comme `?` à l'écran tout en restant intact dans la ligne UTF-8 et le
-journal série.
+A line holds at most **128 UTF-8 bytes**, so possibly fewer than 128 characters.
+Navigation keys, control shortcuts and function keys are not interpreted as
+commands. The console does not handle dead keys or compose sequences. Tab does
+not insert a character into the line. The US layout exists in the driver API;
+boot selects AZERTY. The font covers ASCII and Latin-1. Any other character, such
+as the euro sign, appears as `?` on screen while staying intact in the UTF-8 line
+and in the serial log.
 
-## Chemin de démarrage
+## Boot path
 
 ```text
 scripts/boot.py
-  -> noyau ELF : src/main.rs, compilé avec Rust 1.94.0
-  -> image BIOS : tools/image-builder, compilé avec la nightly épinglée
+  -> kernel ELF: src/main.rs, built with Rust 1.94.0
+  -> BIOS image: tools/image-builder, built with the pinned nightly
   -> QEMU -> bootloader 0.11.15 -> BootInfo -> boot::run
-  -> COM1 -> framebuffer -> clavier PS/2 -> boucle d'édition de ligne
+  -> COM1 -> framebuffer -> PS/2 keyboard -> line-editing loop
 ```
 
-Le bootloader fournit le contexte initial, la pile, la carte mémoire et le
-framebuffer. `src/main.rs` déclare l'ABI attendue par `bootloader_api`, ainsi que
-le traitement terminal des paniques. `src/boot/runtime.rs` possède les pilotes
-pendant toute la boucle d'entrée.
+The bootloader provides the initial context, the stack, the memory map and the
+framebuffer. `src/main.rs` declares the ABI expected by `bootloader_api`, as well
+as the terminal panic handler. `src/boot/runtime.rs` owns the drivers for the
+whole input loop.
 
-- COM1 émet à **115200 bauds, 8 bits, sans parité, 1 bit d'arrêt**. Les attentes
-  matérielles sont bornées et les fins de ligne série utilisent CRLF.
-- La console framebuffer valide format, dimensions, stride et longueur avant
-  d'écrire. Elle prend en charge RGB, BGR et niveaux de gris 8 bits, avec défilement
-  et effacement du caractère précédent.
-- Le pilote PS/2 configure la traduction vers le jeu de scan codes 1, désactive
-  les IRQ clavier/souris et le port souris, puis active la saisie clavier. Ses
-  attentes et tentatives de commande sont bornées.
+- COM1 transmits at **115200 baud, 8 data bits, no parity, 1 stop bit**. Hardware
+  waits are bounded and serial line endings use CRLF.
+- The framebuffer console validates format, dimensions, stride and length before
+  writing. It supports RGB, BGR and 8-bit grayscale, with scrolling and erasing
+  the previous character.
+- The PS/2 driver configures translation to scan code set 1, disables the
+  keyboard/mouse IRQs and the mouse port, then enables keyboard input. Its waits
+  and command retries are bounded.
 
-Les opérations privilégiées sont encapsulées dans `src/arch/x86_64/` et les
-pilotes, avec leurs préconditions `SAFETY`. Le module portable `kernel` conserve
-son interdiction du code `unsafe`.
+Privileged operations are wrapped in `src/arch/x86_64/` and the drivers, with
+their `SAFETY` preconditions. The portable `kernel` module keeps its ban on
+`unsafe` code.
 
-## Contrôles et preuves
+## Checks and evidence
 
-Le test matériel utilise l'image réelle issue de la même construction :
+The hardware test uses the real image produced by the same build:
 
 ```sh
 python scripts/boot.py test --timeout 30
 ```
 
-Le délai de 30 secondes couvre l'exécution et les échanges de vérification avec
-QEMU, après la construction. Le test démarre QEMU sans fenêtre et :
+The 30-second timeout covers execution and the verification exchanges with QEMU,
+after the build. The test starts QEMU without a window and:
 
-1. attend les lignes série `FERRUMOS_BOOT_OK`, `DISPLAY_READY` et `KEYBOARD_READY` ;
-2. injecte les touches physiques `t`, `e`, `s`, `x`, Retour arrière, `t`, Entrée
-   via le moniteur QMP ;
-3. attend l'acquittement exact `INPUT_LINE: test`, issu du clavier PS/2 et de la
-   boucle d'édition exécutés dans le noyau ;
-4. capture le framebuffer et vérifie ses dimensions, sa complétude et la présence
-   de plusieurs couleurs ;
-5. termine QEMU proprement et écrit le verdict.
+1. waits for the serial lines `FERRUMOS_BOOT_OK`, `DISPLAY_READY` and `KEYBOARD_READY`;
+2. injects the physical keys `t`, `e`, `s`, `x`, Backspace, `t`, Enter through the
+   QMP monitor;
+3. waits for the exact acknowledgement `INPUT_LINE: test`, produced by the PS/2
+   keyboard and the line-editing loop running in the kernel;
+4. captures the framebuffer and checks its dimensions, its completeness and the
+   presence of several colors;
+5. shuts QEMU down cleanly and writes the verdict.
 
-Une panique, un marqueur manquant, une image uniforme, une fermeture prématurée
-de QEMU ou un délai dépassé font échouer la commande. Le contrôle de l'image
-détecte un écran vide ; il ne constitue pas une reconnaissance de texte ni une
-validation de la lisibilité de tous les glyphes.
+A panic, a missing marker, a uniform image, QEMU exiting early or an exceeded
+timeout make the command fail. The image check detects a blank screen; it is not
+text recognition and does not validate that every glyph is readable.
 
-Les tests Rust sur l'hôte couvrent les limites du framebuffer, le défilement,
-l'effacement, les dispositions et modificateurs clavier, les erreurs PS/2 et la
-ligne UTF-8. Les tests Python contrôlent notamment le lanceur et ses chemins
-d'échec. Les commandes figurent dans le [README](../README.md#quality-checks).
+The host Rust tests cover framebuffer limits, scrolling, erasing, keyboard layouts
+and modifiers, PS/2 errors and the UTF-8 line. The Python tests check, among other
+things, the launcher and its failure paths. The commands are listed in the
+[README](../README.md#quality-checks).
 
-Le [workflow racine](../.github/workflows/kernel.yml) exécute ces contrôles sur
-Linux et conserve les fichiers de diagnostic. Les contrôles historiques du tas et
-du PoC scheduler gardent leur [workflow séparé](../.github/workflows/kernel-tests.yml).
+The [root workflow](../.github/workflows/kernel.yml) runs these checks on Linux and
+keeps the diagnostic files. The historical heap and scheduler-PoC checks keep their
+[separate workflow](../.github/workflows/kernel-tests.yml).
 
 ## Diagnostics
 
-Les fichiers générés restent dans `target/`, ignoré par Git.
+Generated files stay in `target/`, which Git ignores.
 
-| Fichier | Contenu |
+| File | Content |
 | --- | --- |
-| `target/boot/build.log` | Commandes et sorties de construction du noyau et de l'image |
-| `target/boot/ferrumos-bios.img` | Image BIOS à lancer, publiée seulement après construction réussie |
-| `target/boot/serial.log` | Journal série d'une session interactive `run` |
-| `target/boot/results/serial.log` | Journal série du test automatisé |
-| `target/boot/results/qemu.stderr.log` | Sortie et erreurs de QEMU pendant le test |
-| `target/boot/results/screen.ppm` | Capture framebuffer utilisée pour la vérification |
-| `target/boot/results/summary.json` | Verdict, commande QEMU, délai, durée, empreinte SHA-256 de l'image et résultat observé |
+| `target/boot/build.log` | Commands and output of the kernel and image builds |
+| `target/boot/ferrumos-bios.img` | BIOS image to run, published only after a successful build |
+| `target/boot/serial.log` | Serial log of an interactive `run` session |
+| `target/boot/results/serial.log` | Serial log of the automated test |
+| `target/boot/results/qemu.stderr.log` | QEMU output and errors during the test |
+| `target/boot/results/screen.ppm` | Framebuffer capture used for the check |
+| `target/boot/results/summary.json` | Verdict, QEMU command, timeout, duration, SHA-256 hash of the image and observed result |
 
-Pour une PR, joindre les diagnostics de la révision testée ou le lien de l'artefact
-CI. Un succès de compilation seul ne prouve pas que les pilotes fonctionnent.
-Les journaux d'une ancienne image ne remplacent pas une nouvelle exécution après
-modification du démarrage ou des pilotes.
+For a PR, attach the diagnostics of the tested revision or the link to the CI
+artifact. A successful build alone does not prove that the drivers work. Logs from
+an old image do not replace a new run after a change to boot or to the drivers.
 
-## Interfaces pour la suite du projet
+## Interfaces for the next steps
 
-| Responsable | Point d'intégration |
+| Owner | Integration point |
 | --- | --- |
-| Benjamin | `src/boot/` conserve l'ordre d'initialisation ; `TextConsole`, `SerialPort` et `Ps2Keyboard` possèdent leurs ressources. Les accès aux ports passent par `arch::x86_64::io`. |
-| Elias | Consommer `InputEvent` et `InputLine<N>` pour le futur shell, puis utiliser `core::fmt::Write` pour les sorties. Le parser ne doit pas relire directement les ports clavier. |
-| Mathias | Raccorder mémoire, tas et IRQ après avoir défini leurs invariants. Pour remplacer la scrutation, établir IDT, routage, acquittement et propriété du contrôleur avant d'activer les interruptions. |
-| Rayan | Brancher les futurs relevés de télémétrie et le moniteur sur les interfaces du noyau et la sortie texte, hors des sections critiques. Aucun relevé mémoire synthétique n'est publié par cette console. |
+| Benjamin | `src/boot/` keeps the initialization order; `TextConsole`, `SerialPort` and `Ps2Keyboard` own their resources. Port access goes through `arch::x86_64::io`. |
+| Elias | Consume `InputEvent` and `InputLine<N>` for the future shell, then use `core::fmt::Write` for output. The parser must not read the keyboard ports directly. |
+| Mathias | Wire in memory, heap and IRQs after defining their invariants. To replace polling, establish the IDT, routing, acknowledgement and controller ownership before enabling interrupts. |
+| Rayan | Connect the future telemetry snapshots and the monitor to the kernel interfaces and the text output, outside critical sections. This console publishes no synthetic memory snapshot. |
 
-`Ps2Keyboard::poll_event` consomme au plus un octet disponible par appel et produit
-des événements typés. Le décodage clavier et `InputLine` sont réutilisables sans
-accès matériel. `TextConsole` implémente `core::fmt::Write` sur un emprunt mutable
-du framebuffer ; transmettre cet emprunt ou une interface de sortie explicite
-aux consommateurs plutôt que créer un second propriétaire global.
+`Ps2Keyboard::poll_event` consumes at most one available byte per call and produces
+typed events. Keyboard decoding and `InputLine` can be reused without hardware
+access. `TextConsole` implements `core::fmt::Write` on a mutable borrow of the
+framebuffer; pass that borrow or an explicit output interface to consumers rather
+than creating a second global owner.
 
-## Périmètre actuel
+## Current scope
 
-La configuration de référence est **BIOS, machine QEMU `pc`, accélération TCG,
-un CPU, 128 Mio de RAM et affichage `std`**. Le démarrage conserve les interruptions
-masquables désactivées et attend les touches par scrutation, ce qui occupe le CPU.
-L'attente bloquante avec réveil matériel dépendra de l'intégration des IRQ.
+The reference configuration is **BIOS, QEMU `pc` machine, TCG acceleration, one
+CPU, 128 MiB of RAM and `std` display**. Boot keeps maskable interrupts disabled
+and polls for keystrokes, which keeps the CPU busy. Blocking waits with hardware
+wake-up will depend on IRQ integration.
 
-Le noyau courant n'initialise pas encore de tas, de gestionnaire de paging propre
-à FerrumOS, de timer, d'ordonnanceur ni de shell à commandes. Les services de
-fichiers/réseau, l'UEFI, le démarrage multiprocesseur et le matériel réel ne sont
-pas validés par ce scénario.
+The current kernel does not yet initialize a heap, FerrumOS-owned paging, a timer,
+a scheduler or a command shell. File/network services, UEFI, multiprocessor boot
+and real hardware are not validated by this scenario.
 
-Références techniques : [API de démarrage](https://docs.rs/bootloader_api/0.11.15/bootloader_api/),
-[constructeur BIOS](https://docs.rs/bootloader/0.11.15/bootloader/),
-[décodage PS/2](https://docs.rs/pc-keyboard/0.7.0/pc_keyboard/)
-et [architecture du projet](./architecture.md).
+Technical references: [boot API](https://docs.rs/bootloader_api/0.11.15/bootloader_api/),
+[BIOS builder](https://docs.rs/bootloader/0.11.15/bootloader/),
+[PS/2 decoding](https://docs.rs/pc-keyboard/0.7.0/pc_keyboard/)
+and [project architecture](./architecture.md).

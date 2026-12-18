@@ -151,7 +151,7 @@ python scripts/boot.py test --timeout 30
 The [project CI](./.github/workflows/kernel.yml) runs host checks, the actual BIOS
 image and QEMU input test, and preserves boot diagnostics. Documentation warnings
 are errors in CI. The image builder and heap crates retain their own manifests
-and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#contrôles-et-preuves)
+and lockfiles; the root workspace excludes them. See the [boot guide](./docs/boot.md#checks-and-evidence)
 for the distinction between host tests, QEMU observations and remaining work.
 
 ### Prototype Prerequisites
@@ -211,7 +211,7 @@ Layered architecture inspired by the C4 model:
 Key design decisions:
 
 - **Memory**: x86_64 paging, 4-level page tables, strict isolation, custom Bump Allocator (evolving toward linked-list / fixed-size blocks)
-- **Scheduling**: see the [priority scheduler proposal](./docs/greenlights/objecitf_obligatoire_1/ordonnancement_a_priorites.md) and its integration tests
+- **Scheduling**: see the [priority scheduler proposal](./docs/greenlights/mandatory_objective_1/priority_scheduling.md) and its integration tests
 - **Safety**: Rust's ownership model enforced; `unsafe` blocks strictly limited to IRQ handlers, context switches, and physical memory access
 
 ---
@@ -258,13 +258,13 @@ See [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) for the full task breakdown
 - [Source architecture and module responsibilities](./docs/architecture.md)
 - [Documentation index](./docs/README.md) and [Greenlight dossier](./docs/greenlights/README.md)
 - [Contribution and review guide](./CONTRIBUTING.md)
-- [Kernel heap](./docs/greenlights/objecitf_obligatoire_1/tas_noyau/README.md) — Greenlight mandatory objective 1: kernel heap hard problem (99 → 10 000), research watch, prototypes, decision, integration
+- [Kernel heap](./docs/greenlights/mandatory_objective_1/kernel_heap/README.md) — Greenlight mandatory objective 1: kernel heap hard problem (99 → 10 000), research watch, prototypes, decision, integration
 - [`libs/ferrum_alloc/`](./libs/ferrum_alloc/) — Kernel heap allocators (linked list by default), shared by the kernel and the host benchmark
 - [`docs/ORGANIZATION.md`](./docs/ORGANIZATION.md) — Task distribution, roadmap, team commitments
 - [`docs/dossiers/FerrumOS_Dossiers_Complets.md`](./docs/dossiers/FerrumOS_Dossiers_Complets.md) — Compiled design dossiers (requirements, context, architecture, budgeting, risks)
 - [`docs/presentations/FerrumOS_Presentations_Summary.md`](./docs/presentations/FerrumOS_Presentations_Summary.md) — Presentation summaries
-- [`docs/eip/enonce_suivi1.txt`](./docs/eip/enonce_suivi1.txt) — EIP (student project) brief
-- [`docs/eip/repartitions.txt`](./docs/eip/repartitions.txt) — Initial task allocation
+- [`docs/eip/follow_up_1_brief.txt`](./docs/eip/follow_up_1_brief.txt) — EIP (student project) brief
+- [`docs/eip/task_split.txt`](./docs/eip/task_split.txt) — Initial task allocation
 - Bare-metal targets: the root project builds for the built-in `x86_64-unknown-none` target; each PoC keeps its own `x86_64-ferrumos.json` specification
 - Individual PoC READMEs in `POC/` — Build/run instructions per PoC
 

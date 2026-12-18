@@ -1,309 +1,309 @@
-# FerrumOS — Document d'Organisation Technique
+# FerrumOS — Technical Organization Document
 
-> Document de référence pour le pilotage du projet **FerrumOS** et, avant tout, pour la
-> **répartition détaillée du travail** entre les 4 membres de l'équipe.
+> Reference document for steering the **FerrumOS** project and, above all, for the
+> **detailed split of the work** between the 4 team members.
 >
-> Il constitue l'enrichissement complet de `docs/eip/repartitions.txt` : chaque périmètre y est
-> décliné en tâches concrètes, ordonnées et rattachées à un responsable, en s'appuyant sur
-> l'ensemble des livrables du dépôt (dossiers, présentations, PoC).
+> It is the full expansion of `docs/eip/task_split.txt`: each area is broken down into
+> concrete, ordered tasks assigned to an owner, based on all the deliverables in the
+> repository (dossiers, presentations, PoCs).
 >
-> **Objectif du livrable (premier suivi EIP)** — répondre aux 5 points attendus :
-> 1. Pitch du projet · 2. État d'avancement · 3. Objectifs à 1 an ·
-> 4. Organisation de l'équipe · 5. Engagements de chacun d'ici le prochain suivi (octobre).
+> **Purpose of the deliverable (first EIP follow-up)** — answer the 5 expected points:
+> 1. Project pitch · 2. Current progress · 3. One-year goals ·
+> 4. Team organization · 5. Each member's commitments until the next follow-up (October).
 >
-> Sources consolidées :
-> - `docs/eip/repartitions.txt` → Répartition technique des membres (**base de ce document**)
-> - `docs/dossiers/FerrumOS_Dossier_1_Besoins_Détaillé.pdf` → Besoins & périmètre (MVP, MoSCoW)
-> - `docs/dossiers/FerrumOS_Dossier_2_Contexte_Détaillé.pdf` → Contexte, choix Rust, sécurité
-> - `docs/dossiers/FerrumOS_Dossier_3_Architecture_Détaillé.pdf` → Architecture en couches, mémoire, ordonnancement
-> - `docs/dossiers/FerrumOS_Dossier_4_Chiffrage_Détaillé.pdf` → CAPEX/OPEX, ressources
-> - `docs/dossiers/FerrumOS_Dossier_5_Risques_Détaillé.pdf` → Risques, Green IT, résilience
-> - `docs/presentations/FerrumOS_Presentations_Summary.md` → Présentation générale + EIP Bloc 1
-> - `POC/` → 3 proof of concepts (`ferrumos_PoC`, `ferrum_Poc_adaptative_sheduller`, `ferrum_Poc_graphic`)
+> Consolidated sources:
+> - `docs/eip/task_split.txt` → Technical split between members (**basis of this document**)
+> - `docs/dossiers/FerrumOS_Dossier_1_Besoins_Détaillé.pdf` → Needs & scope (MVP, MoSCoW)
+> - `docs/dossiers/FerrumOS_Dossier_2_Contexte_Détaillé.pdf` → Context, choice of Rust, security
+> - `docs/dossiers/FerrumOS_Dossier_3_Architecture_Détaillé.pdf` → Layered architecture, memory, scheduling
+> - `docs/dossiers/FerrumOS_Dossier_4_Chiffrage_Détaillé.pdf` → CAPEX/OPEX, resources
+> - `docs/dossiers/FerrumOS_Dossier_5_Risques_Détaillé.pdf` → Risks, Green IT, resilience
+> - `docs/presentations/FerrumOS_Presentations_Summary.md` → General presentation + EIP Block 1
+> - `POC/` → 3 proofs of concept (`ferrumos_PoC`, `ferrum_Poc_adaptative_sheduller`, `ferrum_Poc_graphic`)
 
 ---
 
-Pour le suivi Greenlight, consulter [l’index des documents](./greenlights/README.md). Les [règles de contribution](../CONTRIBUTING.md) indiquent où documenter un changement et comment joindre ses preuves. L’ordonnancement proposé pour le noyau commun est décrit dans la [fiche à priorités](./greenlights/objecitf_obligatoire_1/ordonnancement_a_priorites.md). La répartition et les jalons historiques du premier suivi figurent ci-dessous.
+For the Greenlight follow-up, see the [document index](./greenlights/README.md). The [contribution rules](../CONTRIBUTING.md) say where to document a change and how to attach its evidence. The scheduling proposed for the shared kernel is described in the [priority scheduling sheet](./greenlights/mandatory_objective_1/priority_scheduling.md). The split and historical milestones of the first follow-up are below.
 
-## 1. Pitch du projet
+## 1. Project pitch
 
-**FerrumOS** est un système d'exploitation développé **intégralement en Rust**, dans
-une logique **pédagogique et expérimentale**. L'objectif n'est pas de concurrencer les
-OS existants mais de **maîtriser en profondeur** les couches fondamentales d'un OS
-moderne : démarrage (bootloader), gestion mémoire (paging x86_64), interruptions (IDT),
-ordonnancement et architecture noyau.
+**FerrumOS** is an operating system developed **entirely in Rust**, with a
+**pedagogical and experimental** approach. The goal is not to compete with existing
+operating systems but to **master in depth** the fundamental layers of a modern OS:
+boot (bootloader), memory management (x86_64 paging), interrupts (IDT), scheduling and
+kernel architecture.
 
-La sécurité mémoire native de Rust (ownership / borrowing) est utilisée comme un
-**avantage architectural** dès la conception, avec une limitation stricte des blocs
-`unsafe` aux zones critiques (IRQ, changement de contexte, accès mémoire physique).
+Rust's native memory safety (ownership / borrowing) is used as an **architectural
+advantage** from the design stage, with `unsafe` blocks strictly limited to critical
+areas (IRQs, context switching, physical memory access).
 
-> **Analogie (vulgarisation)** : FerrumOS aujourd'hui, ce sont les fondations d'une
-> maison — béton coulé, murs porteurs montés, charpente posée. Sans ces fondations,
-> rien de ce qui vient ensuite ne tient.
+> **Analogy (plain-language explanation)**: FerrumOS today is the foundation of a
+> house — concrete poured, load-bearing walls built, roof frame in place. Without this
+> foundation, nothing that comes next can stand.
 
 ---
 
-## 2. État d'avancement actuel
+## 2. Current progress
 
-Le projet dispose déjà de **3 Proof of Concepts** fonctionnels qui valident les briques clés :
+The project already has **3 working Proofs of Concept** that validate the key building blocks:
 
-| PoC | Rôle | Contenu clé |
+| PoC | Role | Key content |
 |-----|------|-------------|
-| `ferrumos_PoC/` | **PoC de référence (MVP)** | Boot (`bootloader` + `cargo bootimage`), VGA texte, IDT (timer/clavier), paging + Bump Allocator, shell CLI (`help`, `version`, `mem`) |
-| `ferrum_Poc_adaptative_sheduller/` | **Ordonnancement adaptatif** | Base kernel + `scheduler.rs` + `ui.rs`, écran de bienvenue VGA, automatisation QEMU via `Makefile` |
-| `ferrum_Poc_graphic/` | **Rendu graphique** | Pipeline moderne `bootloader 0.11` + `bootloader_api`, framebuffer linéaire, desktop, barre de recherche, souris + clavier |
+| `ferrumos_PoC/` | **Reference PoC (MVP)** | Boot (`bootloader` + `cargo bootimage`), VGA text, IDT (timer/keyboard), paging + Bump Allocator, CLI shell (`help`, `version`, `mem`) |
+| `ferrum_Poc_adaptative_sheduller/` | **Adaptive scheduling** | Kernel base + `scheduler.rs` + `ui.rs`, VGA welcome screen, QEMU automation through a `Makefile` |
+| `ferrum_Poc_graphic/` | **Graphics rendering** | Modern `bootloader 0.11` + `bootloader_api` pipeline, linear framebuffer, desktop, search bar, mouse + keyboard |
 
-**MVP validé** (Dossier 1 + EIP) :
-- Boot stable et reproductible sous QEMU
-- Initialisation mémoire sans erreur critique
-- Interruptions matérielles opérationnelles
-- Shell CLI avec commandes `help` / `version` / `mem`
+**Validated MVP** (Dossier 1 + EIP):
+- Stable, reproducible boot under QEMU
+- Memory initialization without critical errors
+- Working hardware interrupts
+- CLI shell with the `help` / `version` / `mem` commands
 
-> Les 3 PoC sont aujourd'hui séparés. Un premier chantier transverse consiste à
-> **converger vers une base de code unique** (kernel + scheduler + entrées) sur laquelle
-> chaque pôle greffera son périmètre — voir §5.
-
----
-
-## 3. Objectifs à 1 an
-
-Aligné sur l'étude prospective (EIP B1-C05-1), horizon **H2 (6–18 mois)** :
-
-- Espace utilisateur isolé (Ring 3)
-- Table de syscalls de type POSIX
-- Support ELF pour charger des binaires
-- Driver réseau minimal (e1000)
-- Scheduler à priorités dynamiques (au-delà du Round Robin du MVP)
-- Système de fichiers FAT16 minimal
-- Gestionnaire de tâches temps réel + statistiques ressources (CPU/RAM/stockage)
-- Tests unitaires kernel automatisés en CI/CD
-
-> Objectif image : un espace utilisateur isolé, des processus qui tournent côte à côte,
-> un vrai loader de binaires → **FerrumOS devient expérimentable**.
+> The 3 PoCs are currently separate. A first cross-team work item is to
+> **converge on a single code base** (kernel + scheduler + input) onto which each
+> team area will graft its scope — see §5.
 
 ---
 
-## 4. Stack technique & architecture
+## 3. One-year goals
 
-| Outil | Rôle | Justification |
-|-------|------|---------------|
-| **Rust nightly** | Langage & compilation noyau | Sécurité mémoire (ownership), `no_std`, `build-std`, cible `x86_64-unknown-none` |
-| **cargo-bootimage / bootloader** | Image bootable | Génération d'image bootable depuis le source Rust |
-| **QEMU x86_64** | Exécution & validation | Isolation, reproductibilité, debug facilité |
-| **GDB** | Débogage noyau | Inspection registres, mémoire, IDT en live |
-| **Git + GitHub + CI/CD** | Versioning & intégration | Traçabilité par composant, validation automatique |
-| **Make** | Automatisation build/boot | Cibles `install`, `boot`, `build`, `run`, `run-debug`, `run-serial` |
-| **Target custom** | `x86_64-ferrumos.json` | Spécification bare-metal du noyau |
+Aligned with the forward-looking study (EIP B1-C05-1), horizon **H2 (6–18 months)**:
 
-**Architecture en couches (modèle C4)** — chaque couche est rattachée à un pôle (voir §5) :
+- Isolated user space (Ring 3)
+- POSIX-like syscall table
+- ELF support to load binaries
+- Minimal network driver (e1000)
+- Dynamic-priority scheduler (beyond the MVP's Round Robin)
+- Minimal FAT16 file system
+- Real-time task manager + resource statistics (CPU/RAM/storage)
+- Automated kernel unit tests in CI/CD
+
+> Target picture: an isolated user space, processes running side by side,
+> a real binary loader → **FerrumOS becomes something you can experiment with**.
+
+---
+
+## 4. Tech stack & architecture
+
+| Tool | Role | Rationale |
+|------|------|-----------|
+| **Rust nightly** | Language & kernel compilation | Memory safety (ownership), `no_std`, `build-std`, `x86_64-unknown-none` target |
+| **cargo-bootimage / bootloader** | Bootable image | Builds a bootable image from the Rust source |
+| **QEMU x86_64** | Execution & validation | Isolation, reproducibility, easier debugging |
+| **GDB** | Kernel debugging | Live inspection of registers, memory, IDT |
+| **Git + GitHub + CI/CD** | Versioning & integration | Per-component traceability, automatic validation |
+| **Make** | Build/boot automation | `install`, `boot`, `build`, `run`, `run-debug`, `run-serial` targets |
+| **Custom target** | `x86_64-ferrumos.json` | Bare-metal specification of the kernel |
+
+**Layered architecture (C4 model)** — each layer is assigned to a team area (see §5):
 
 ```
 +---------------------------+
-|        Programmes         |  Applications utilisateur
+|         Programs          |  User applications
 +---------------------------+
-|         Services          |  Fichiers, réseau (ajout progressif)      → Pôle 1 / 2
+|         Services          |  Files, network (added progressively)    → Area 1 / 2
 +---------------------------+
-|          UI / Shell       |  Shell CLI, gestionnaire de tâches, stats  → Pôle 3 / 4
+|         UI / Shell        |  CLI shell, task manager, stats           → Area 3 / 4
 +---------------------------+
-|          Drivers          |  Clavier, souris, VGA, framebuffer         → Pôle 1
+|          Drivers          |  Keyboard, mouse, VGA, framebuffer        → Area 1
 +---------------------------+
-|          Kernel           |  CPU | Mémoire (paging) | IRQ | Scheduler   → Pôle 2
+|          Kernel           |  CPU | Memory (paging) | IRQ | Scheduler  → Area 2
 +---------------------------+
-|        Bootloader         |  Initialisation matérielle                 → Pôle 1
+|        Bootloader         |  Hardware initialization                  → Area 1
 +---------------------------+
 ```
 
-- **Mémoire** : paging x86_64, tables 4 niveaux, isolation stricte, allocateur Bump personnalisé (→ évolution allocateur plus riche).
-- **Ordonnancement** : Round Robin (quantum + préemption timer) → évolution priorités dynamiques.
+- **Memory**: x86_64 paging, 4-level tables, strict isolation, custom Bump allocator (→ evolving toward a richer allocator).
+- **Scheduling**: Round Robin (quantum + timer preemption) → evolving toward dynamic priorities.
 
 ---
 
-## 5. Organisation de l'équipe & répartition détaillée du travail
+## 5. Team organization & detailed work split
 
-L'équipe compte **4 membres**, chacun responsable d'un **pôle technique** dérivé de
-`docs/eip/repartitions.txt`. Cette section décline chaque pôle en **tâches concrètes**,
-priorisées et testables, et explicite les **collaborations** entre pôles.
+The team has **4 members**, each responsible for a **technical area** derived from
+`docs/eip/task_split.txt`. This section breaks each area down into **concrete**,
+prioritized and testable **tasks**, and spells out the **collaborations** between areas.
 
-### 5.1 Principes de répartition
+### 5.1 Split principles
 
-- **Un responsable unique par périmètre** pour éviter les chevauchements, mais des
-  **interfaces claires** entre pôles (voir §5.6 collaborations).
-- **Périmètres bas niveau autonomes** (boot, drivers, kernel) isolés des périmètres
-  UI/monitoring, qui se branchent dessus via des API stables.
-- **Travail en binôme** sur les briques transverses (IA d'optimisation, gestionnaire de
-  tâches) pour sécuriser la montée en compétence et la qualité.
+- **A single owner per scope** to avoid overlaps, but with **clear interfaces**
+  between areas (see §5.7 collaborations).
+- **Self-contained low-level scopes** (boot, drivers, kernel) kept separate from the
+  UI/monitoring scopes, which plug into them through stable APIs.
+- **Pair work** on cross-cutting building blocks (optimization AI, task manager) to
+  secure skill growth and quality.
 
-### 5.2 Pôle 1 — Benjamin Ale · Cœur système bas niveau & compatibilité
+### 5.2 Area 1 — Benjamin Ale · Low-level system core & compatibility
 
-> Périmètre `repartitions.txt` : *Technique kernel, bootloader, drivers, compatibilité VM, IA d'opti.*
+> `task_split.txt` scope: *Kernel technical work, bootloader, drivers, VM compatibility, optimization AI.*
 
-| # | Tâche | Livrable / critère de validation |
-|---|-------|----------------------------------|
-| 1.1 | Consolider le pipeline de boot (`bootloader` / `bootimage`, cible custom) | Boot reproductible sous QEMU, doc de build |
-| 1.2 | Drivers d'entrée : clavier PS/2, souris | Événements clavier/souris fiables dans le shell/desktop |
-| 1.3 | Drivers d'affichage : VGA texte + framebuffer linéaire | Sortie stable en mode texte et graphique |
-| 1.4 | Base driver disque (préparation FAT16) + amorce driver réseau (e1000) | Lecture bloc disque de test ; détection carte e1000 |
-| 1.5 | Compatibilité VM & bare-metal : matrice QEMU, cibles Make (`run`, `run-debug`, `run-serial`) | Matrice de compatibilité documentée |
-| 1.6 | Support ELF / loader de binaires (partie bas niveau) | Chargement d'un binaire ELF minimal |
-| 1.7 | Revue et documentation des blocs `unsafe` (IRQ, context switch, accès phys.) | Inventaire `unsafe` justifié |
-| 1.8 | Instrumentation bas niveau (compteurs perf/métriques kernel) pour l'IA d'opti | Hooks exposés au Pôle 4 |
+| # | Task | Deliverable / validation criterion |
+|---|------|------------------------------------|
+| 1.1 | Consolidate the boot pipeline (`bootloader` / `bootimage`, custom target) | Reproducible boot under QEMU, build documentation |
+| 1.2 | Input drivers: PS/2 keyboard, mouse | Reliable keyboard/mouse events in the shell/desktop |
+| 1.3 | Display drivers: VGA text + linear framebuffer | Stable output in text and graphics mode |
+| 1.4 | Base disk driver (FAT16 preparation) + start of a network driver (e1000) | Test disk block read; e1000 card detection |
+| 1.5 | VM & bare-metal compatibility: QEMU matrix, Make targets (`run`, `run-debug`, `run-serial`) | Documented compatibility matrix |
+| 1.6 | ELF support / binary loader (low-level part) | Loading a minimal ELF binary |
+| 1.7 | Review and documentation of `unsafe` blocks (IRQs, context switch, physical access) | Justified `unsafe` inventory |
+| 1.8 | Low-level instrumentation (perf counters/kernel metrics) for the optimization AI | Hooks exposed to Area 4 |
 
-### 5.3 Pôle 2 — Mathias Desgranges · Kernel & fondations techniques
+### 5.3 Area 2 — Mathias Desgranges · Kernel & technical foundations
 
-> Périmètre `repartitions.txt` : *Technique bas niveau kernel, autre technique.*
+> `task_split.txt` scope: *Low-level kernel technical work, other technical work.*
 
-| # | Tâche | Livrable / critère de validation |
-|---|-------|----------------------------------|
-| 2.1 | Gestion mémoire : paging 4 niveaux, isolation noyau/utilisateur | Isolation vérifiée, pas de fuite entre espaces |
-| 2.2 | Évolution de l'allocateur (Bump → linked-list / fixed-size blocks) | Alloc/désalloc dynamique testée |
-| 2.3 | Interruptions : IDT, PIC/APIC, timer, gestion robuste des exceptions | Aucune triple-fault sur cas nominaux |
-| 2.4 | Scheduler : Round Robin → **priorités dynamiques** (quantum adaptatif) | Ordonnancement priorisé démontré sous QEMU |
-| 2.5 | Framework de **tests unitaires kernel** (`no_std`) intégré à la CI | Tests verts en CI/CD |
-| 2.6 | Appui technique transverse aux autres pôles (revue bas niveau) | Revues de code régulières |
+| # | Task | Deliverable / validation criterion |
+|---|------|------------------------------------|
+| 2.1 | Memory management: 4-level paging, kernel/user isolation | Isolation verified, no leak between spaces |
+| 2.2 | Evolve the allocator (Bump → linked list / fixed-size blocks) | Dynamic alloc/dealloc tested |
+| 2.3 | Interrupts: IDT, PIC/APIC, timer, robust exception handling | No triple fault on nominal cases |
+| 2.4 | Scheduler: Round Robin → **dynamic priorities** (adaptive quantum) | Priority scheduling demonstrated under QEMU |
+| 2.5 | **Kernel unit test** framework (`no_std`) integrated into CI | Green tests in CI/CD |
+| 2.6 | Cross-team technical support for the other areas (low-level review) | Regular code reviews |
 
-### 5.4 Pôle 3 — Elias Lebrun  · UI système haut niveau (Shell) & liaison
+### 5.4 Area 3 — Elias Lebrun · High-level system UI (Shell) & integration
 
-> Périmètre `repartitions.txt` : *UI technique non bas niveau (shell, etc.).*
+> `task_split.txt` scope: *Technical UI, not low level (shell, etc.).*
 
-| # | Tâche | Livrable / critère de validation |
-|---|-------|----------------------------------|
-| 3.1 | Parser de commandes robuste (historique, tokenisation, gestion d'erreurs) | Shell tolérant aux entrées invalides |
-| 3.2 | Enrichir le jeu de commandes (`help`, `version`, `mem`, `clear`, `echo`, `uptime`, `ps`…) | Nouvelles commandes documentées |
-| 3.3 | Commandes de supervision reliées au Pôle 4 (`ps`, `top`-like) | Affichage des stats via le shell |
-| 3.4 | Définir l'**API de liaison kernel ↔ UI** (mémoire, scheduler, drivers) | Interface stable réutilisée par Pôles 2 & 4 |
-| 3.5 | Documentation & accessibilité (doc structurée, code commenté en anglais, CLI accessible) | Doc conforme aux critères d'accessibilité (§annexe) |
+| # | Task | Deliverable / validation criterion |
+|---|------|------------------------------------|
+| 3.1 | Robust command parser (history, tokenization, error handling) | Shell tolerant of invalid input |
+| 3.2 | Extend the command set (`help`, `version`, `mem`, `clear`, `echo`, `uptime`, `ps`…) | New commands documented |
+| 3.3 | Monitoring commands connected to Area 4 (`ps`, `top`-like) | Stats displayed through the shell |
+| 3.4 | Define the **kernel ↔ UI API** (memory, scheduler, drivers) | Stable interface reused by Areas 2 & 4 |
+| 3.5 | Documentation & accessibility (structured docs, code commented in English, accessible CLI) | Docs meeting the accessibility criteria (§appendix) |
 
-### 5.5 Pôle 4 — Rayan Benhabiles · Monitoring dynamique & IA d'optimisation
+### 5.5 Area 4 — Rayan Benhabiles · Dynamic monitoring & optimization AI
 
-> Périmètre `repartitions.txt` : *UI technique mémoire dynamique (gestionnaire de tâches / performances avec mémoire optimisée et stats CPU/GPU/RAM/stockage), IA d'opti.*
+> `task_split.txt` scope: *Technical UI for dynamic memory (task/performance manager with optimized memory and CPU/GPU/RAM/storage stats), optimization AI.*
 
-| # | Tâche | Livrable / critère de validation | Binôme |
-|---|-------|----------------------------------|--------|
-| 4.1 | Gestionnaire de tâches : liste temps réel des processus/threads | Affichage dynamique rafraîchi | Mathias (données scheduler) |
-| 4.2 | Statistiques ressources : CPU, RAM, stockage (GPU à terme) | Compteurs affichés en continu | Benjamin (hooks bas niveau) |
-| 4.3 | Suivi mémoire optimisé (usage allocateur, fragmentation) | Métriques mémoire lisibles | Mathias (allocateur) |
-| 4.4 | Intégration à l'UI/shell | Vue moniteur accessible depuis le shell | Elias (UI) |
-| 4.5 | Prototype **IA d'optimisation** (heuristique ordonnancement/mémoire sur métriques) | Démonstrateur d'optimisation | Benjamin (métriques) |
+| # | Task | Deliverable / validation criterion | Pair |
+|---|------|------------------------------------|------|
+| 4.1 | Task manager: real-time list of processes/threads | Dynamic, refreshed display | Mathias (scheduler data) |
+| 4.2 | Resource statistics: CPU, RAM, storage (GPU later) | Counters displayed continuously | Benjamin (low-level hooks) |
+| 4.3 | Optimized memory tracking (allocator usage, fragmentation) | Readable memory metrics | Mathias (allocator) |
+| 4.4 | Integration into the UI/shell | Monitor view reachable from the shell | Elias (UI) |
+| 4.5 | **Optimization AI** prototype (scheduling/memory heuristic based on metrics) | Optimization demonstrator | Benjamin (metrics) |
 
-### 5.6 Matrice de responsabilités (RACI simplifiée)
+### 5.6 Responsibility matrix (simplified RACI)
 
-| Composant | Benj | Mathias | Elias | Rayan |
+| Component | Benj | Mathias | Elias | Rayan |
 |-----------|:----:|:-------:|:-----:|:-----:|
 | Bootloader | **R** | C | I | I |
-| Kernel bas niveau (mémoire/IRQ) | C | **R** | I | I |
-| Drivers / Compatibilité VM | **R** | C | I | I |
-| Scheduler (RR → priorités) | C | **R** | I | C |
-| Support ELF / loader | **R** | C | I | I |
+| Low-level kernel (memory/IRQ) | C | **R** | I | I |
+| Drivers / VM compatibility | **R** | C | I | I |
+| Scheduler (RR → priorities) | C | **R** | I | C |
+| ELF support / loader | **R** | C | I | I |
 | Shell / CLI | I | C | **R** | C |
-| API liaison kernel ↔ UI | C | C | **R** | C |
-| Gestionnaire de tâches & stats (CPU/RAM/stockage) | C | C | C | **R** |
-| IA d'optimisation | C | C | I | **R** |
-| Tests unitaires kernel & CI/CD | C | **R** | C | I |
-| Documentation & accessibilité | C | C | **R** | C |
+| Kernel ↔ UI API | C | C | **R** | C |
+| Task manager & stats (CPU/RAM/storage) | C | C | C | **R** |
+| Optimization AI | C | C | I | **R** |
+| Kernel unit tests & CI/CD | C | **R** | C | I |
+| Documentation & accessibility | C | C | **R** | C |
 
-> **R** = Responsable · **C** = Contributeur/Consulté · **I** = Informé
+> **R** = Responsible · **C** = Contributor/Consulted · **I** = Informed
 
-### 5.7 Collaborations & binômes clés
+### 5.7 Key collaborations & pairs
 
-- **Rayan ↔ Benjamin** : hooks/métriques bas niveau → stats & IA d'opti.
-- **Rayan ↔ Mathias** : données scheduler/allocateur → gestionnaire de tâches.
-- **Rayan ↔ Elias** : intégration du moniteur dans l'UI/shell.
-- **Elias ↔ Mathias** : API de liaison kernel ↔ UI.
-- **Benjamin (autonome)** : boot, drivers, compatibilité VM.
+- **Rayan ↔ Benjamin**: low-level hooks/metrics → stats & optimization AI.
+- **Rayan ↔ Mathias**: scheduler/allocator data → task manager.
+- **Rayan ↔ Elias**: integrating the monitor into the UI/shell.
+- **Elias ↔ Mathias**: kernel ↔ UI API.
+- **Benjamin (self-contained)**: boot, drivers, VM compatibility.
 
 ---
 
-## 6. Engagements par membre — jusqu'au prochain suivi EIP (octobre)
+## 6. Commitments per member — until the next EIP follow-up (October)
 
-Objectifs concrets et **testables sous QEMU** d'ici la prochaine soutenance.
+Concrete goals, **testable under QEMU**, before the next review.
 
-| Membre | Engagements d'ici octobre |
+| Member | Commitments until October |
 |--------|---------------------------|
-| **Benjamin** | Consolider bootloader + drivers (clavier/souris/affichage), garantir la compatibilité VM (matrice QEMU + cibles Make), amorcer le loader ELF et exposer les premiers hooks de métriques ; revue des blocs `unsafe`. |
-| **Mathias** | Faire évoluer le scheduler vers des priorités dynamiques, renforcer paging/isolation, faire évoluer l'allocateur, et mettre en place les tests unitaires kernel automatisés en CI. |
-| **Elias** | Enrichir le shell (parser + nouvelles commandes), définir l'API de liaison kernel ↔ UI, améliorer documentation et accessibilité. |
-| **Rayan** | Prototyper le gestionnaire de tâches et l'affichage des stats (CPU/RAM/stockage) en binôme, poser les bases de l'IA d'optimisation à partir des métriques collectées. |
+| **Benjamin** | Consolidate the bootloader + drivers (keyboard/mouse/display), ensure VM compatibility (QEMU matrix + Make targets), start the ELF loader and expose the first metric hooks; review the `unsafe` blocks. |
+| **Mathias** | Evolve the scheduler toward dynamic priorities, strengthen paging/isolation, evolve the allocator, and set up automated kernel unit tests in CI. |
+| **Elias** | Extend the shell (parser + new commands), define the kernel ↔ UI API, improve documentation and accessibility. |
+| **Rayan** | Prototype the task manager and the stats display (CPU/RAM/storage) in pairs, lay the groundwork for the optimization AI using the collected metrics. |
 
 ---
 
 ## 7. Timeline (Roadmap)
 
-### 7.1 Roadmap projet — 3 phases
+### 7.1 Project roadmap — 3 phases
 
 | Phase | Description |
 |-------|-------------|
-| **Fondations** | Bases du système (boot, VGA, mémoire) — *réalisé via PoC* |
-| **Noyau** | Noyau fonctionnel et performant (IRQ, paging, scheduler) — *en cours* |
-| **Maturité** | Stabilisation et fonctionnalités avancées (userspace, syscalls, réseau) |
+| **Foundations** | System basics (boot, VGA, memory) — *done through the PoCs* |
+| **Kernel** | Working, efficient kernel (IRQs, paging, scheduler) — *in progress* |
+| **Maturity** | Stabilization and advanced features (user space, syscalls, network) |
 
-### 7.2 Horizons prospectifs (EIP B1-C05-1)
+### 7.2 Forward-looking horizons (EIP B1-C05-1)
 
-| H1 — Court terme (0–6 mois) | H2 — Moyen terme (6–18 mois) | H3 — Long terme (18+ mois) |
-|-----------------------------|------------------------------|----------------------------|
-| Scheduler priorités dynamiques | Espace utilisateur isolé (Ring 3) | Shell POSIX compatible |
-| Système de fichiers FAT16 minimal | Syscall table POSIX-like | Port d'outils Unix (busybox-like) |
-| Support multicœur (SMP basique) | Driver réseau minimal (e1000) | Packaging & distribution pédagogique |
-| Tests unitaires kernel automatisés | Support ELF (chargement binaires) | Contribution communauté OSDev |
+| H1 — Short term (0–6 months) | H2 — Medium term (6–18 months) | H3 — Long term (18+ months) |
+|------------------------------|--------------------------------|-----------------------------|
+| Dynamic-priority scheduler | Isolated user space (Ring 3) | POSIX-compatible shell |
+| Minimal FAT16 file system | POSIX-like syscall table | Port of Unix tools (busybox-like) |
+| Multicore support (basic SMP) | Minimal network driver (e1000) | Packaging & educational distribution |
+| Automated kernel unit tests | ELF support (loading binaries) | Contribution to the OSDev community |
 
-### 7.3 Jalon immédiat
+### 7.3 Immediate milestone
 
-- **Prochain suivi EIP : octobre** → livrables selon les engagements de la section 6.
-
----
-
-## Annexe — Éléments consolidés des dossiers 1 à 5
-
-> Éléments de cadrage repris des dossiers pour référence ; ils appuient la répartition
-> du travail sans en constituer le cœur.
-
-### A. Priorisation MoSCoW (Dossier 1)
-
-| Priorité | Éléments |
-|----------|----------|
-| **Must Have** | Bootloader · Kernel minimal · Paging mémoire · Interruptions · Shell minimal |
-| **Should Have** | Logs système · Multitâche avancé |
-| **Could Have** | Système de fichiers simple |
-| **Won't Have** | Interface graphique (hors MVP) · Multi-utilisateur avancé |
-
-### B. Chiffrage & ressources (Dossier 4)
-
-| Catégorie | Valeur | Commentaire |
-|-----------|--------|-------------|
-| **CAPEX** | **0 €** | Outils 100 % open-source, aucune dépense matérielle initiale |
-| **OPEX** | **~10 €/mois** (~120 €/an) | Hébergement documentation + domaine |
-| **Effort humain estimé** | **~480 h** | Dev + documentation + tests |
-
-**Scénario retenu** : *Full Open Source* (stack gratuite intégrale, communauté active),
-choisi face au VPS dédié (~360 €/an) et au SaaS premium jugés surdimensionnés/inadaptés
-au projet pédagogique.
-
-### C. Risques & méthodologie (Dossier 5)
-
-| Risque / axe | Impact | Mitigation |
-|--------------|--------|------------|
-| Bug mémoire | Critique | Tests intensifs, Rust ownership, revue `unsafe` |
-| Complexité technique | Élevé | Documentation continue, architecture modulaire |
-| Montée en compétence | Progressive | Approche incrémentale, pair-programming, revue de code |
-| Green IT & RSE | Positif | Code minimaliste, peu de dépendances, optimisation ressources |
-| Continuité | Positif | Sauvegardes Git, images VM stables, pipeline CI/CD |
-
-**Boucle de résilience** :
-`Développement → Commit Git → Sauvegarde → CI/CD → Validation continue → Image VM stable → reprise rapide`
-
-### D. Conformité & accessibilité (Dossiers 2 & EIP)
-
-- **RGPD** : aucune donnée personnelle collectée → impact nul.
-- **Accessibilité** : interface CLI (texte) → compatible lecteurs d'écran (NVDA, Orca), pas de dépendance couleur/souris, contraste VGA blanc/noir.
-- **Documentation** : titres hiérarchiques H1→H3, code commenté en anglais clair, schémas ASCII décrits.
-- **Sécurité** : isolation stricte espace noyau / utilisateur, audit manuel des zones critiques.
+- **Next EIP follow-up: October** → deliverables according to the commitments in section 6.
 
 ---
 
-## Sources & références
+## Appendix — Consolidated elements from dossiers 1 to 5
 
-- Répartition de base : `docs/eip/repartitions.txt`
-- Documents internes : `docs/dossiers/` (Dossiers 1 à 5)
-- Présentations : `docs/presentations/FerrumOS_Presentations_Summary.md`
-- PoCs : `POC/ferrumos_PoC`, `POC/ferrum_Poc_adaptative_sheduller`, `POC/ferrum_Poc_graphic`
-- Cibles : `x86_64-unknown-none` (cible intégrée) pour le projet racine ; chaque PoC garde sa spécification `x86_64-ferrumos.json`
-- Externes : `wiki.osdev.org`, `os.phil-opp.com`, `rust-lang.org`
+> Framing elements taken from the dossiers for reference; they support the work split
+> without being its core.
+
+### A. MoSCoW prioritization (Dossier 1)
+
+| Priority | Items |
+|----------|-------|
+| **Must Have** | Bootloader · Minimal kernel · Memory paging · Interrupts · Minimal shell |
+| **Should Have** | System logs · Advanced multitasking |
+| **Could Have** | Simple file system |
+| **Won't Have** | Graphical interface (outside the MVP) · Advanced multi-user |
+
+### B. Costing & resources (Dossier 4)
+
+| Category | Value | Comment |
+|----------|-------|---------|
+| **CAPEX** | **€0** | 100% open-source tools, no initial hardware spending |
+| **OPEX** | **~€10/month** (~€120/year) | Documentation hosting + domain |
+| **Estimated human effort** | **~480 h** | Development + documentation + tests |
+
+**Chosen scenario**: *Full Open Source* (entirely free stack, active community),
+chosen over a dedicated VPS (~€360/year) and a premium SaaS, both judged oversized or
+unsuitable for an educational project.
+
+### C. Risks & methodology (Dossier 5)
+
+| Risk / area | Impact | Mitigation |
+|-------------|--------|------------|
+| Memory bug | Critical | Intensive testing, Rust ownership, `unsafe` review |
+| Technical complexity | High | Continuous documentation, modular architecture |
+| Skill growth | Gradual | Incremental approach, pair programming, code review |
+| Green IT & CSR | Positive | Minimalist code, few dependencies, resource optimization |
+| Continuity | Positive | Git backups, stable VM images, CI/CD pipeline |
+
+**Resilience loop**:
+`Development → Git commit → Backup → CI/CD → Continuous validation → Stable VM image → quick recovery`
+
+### D. Compliance & accessibility (Dossiers 2 & EIP)
+
+- **GDPR**: no personal data collected → no impact.
+- **Accessibility**: CLI (text) interface → compatible with screen readers (NVDA, Orca), no reliance on color or mouse, white-on-black VGA contrast.
+- **Documentation**: hierarchical headings H1→H3, code commented in clear English, ASCII diagrams described in text.
+- **Security**: strict isolation between kernel and user space, manual audit of critical areas.
+
+---
+
+## Sources & references
+
+- Base split: `docs/eip/task_split.txt`
+- Internal documents: `docs/dossiers/` (Dossiers 1 to 5)
+- Presentations: `docs/presentations/FerrumOS_Presentations_Summary.md`
+- PoCs: `POC/ferrumos_PoC`, `POC/ferrum_Poc_adaptative_sheduller`, `POC/ferrum_Poc_graphic`
+- Targets: `x86_64-unknown-none` (built-in target) for the root project; each PoC keeps its own `x86_64-ferrumos.json` specification
+- External: `wiki.osdev.org`, `os.phil-opp.com`, `rust-lang.org`

@@ -1,6 +1,6 @@
 # ferrum_Poc_adaptative_sheduller - Requirements (Garuda Linux / Arch)
 
-# 1) Dépendances système (pacman)
+# 1) System dependencies (pacman)
 base-devel
 rustup
 qemu-base
@@ -8,13 +8,13 @@ qemu-desktop
 llvm
 lld
 
-# 2) Outils Rust (à installer avec rustup/cargo)
+# 2) Rust tools (install with rustup/cargo)
 # rustup toolchain install nightly
 # rustup default nightly
 # rustup component add rust-src llvm-tools-preview
 # cargo install bootimage
 
-# 3) Vérification rapide
+# 3) Quick check
 # rustc --version
 # cargo --version
 # bootimage --help
