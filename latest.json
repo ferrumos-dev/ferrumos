@@ -3,16 +3,16 @@
   "status": "passed",
   "cargo_exit_code": 0,
   "run": {
-    "date": "2026-11-24T20:33:04+00:00",
-    "commit": "40e1cc75d4dac251474ba5e7d4cf051f805e0fc6",
+    "date": "2026-12-18T09:40:10+00:00",
+    "commit": "6ddf54105ccd40f54848df0c1a05aa9c19bb05b6",
     "branch": "main",
     "source": "ci"
   },
   "environment": {
     "rustc": "rustc 1.94.0-nightly (86a49fd71 2026-01-14)",
     "bootimage": "bootimage 0.10.3",
-    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
-    "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)",
+    "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43"
   },
   "suites": [
     {
@@ -117,7 +117,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 64,
-      "cycles": 172432
+      "cycles": 235872
     },
     {
       "name": "exp1_alloc_free_sequence",
@@ -126,7 +126,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 0,
-      "cycles": 672028656,
+      "cycles": 674975964,
       "exhaustions": 0
     },
     {
@@ -136,7 +136,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 256,
-      "cycles": 119295150
+      "cycles": 122708716
     },
     {
       "name": "exp3_exhaustion_and_recovery",
@@ -145,7 +145,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 0,
-      "cycles": 212905004
+      "cycles": 219802752
     },
     {
       "name": "exp4_page_cycle",
@@ -154,7 +154,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 0,
-      "cycles": 155070058
+      "cycles": 154147110
     },
     {
       "name": "exp5_under_interrupts",
@@ -163,7 +163,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 0,
-      "cycles": 885733758
+      "cycles": 877604650
     },
     {
       "name": "exp6_phase_change",
@@ -172,7 +172,7 @@
       "errors": 0,
       "used_before": 0,
       "used_after": 0,
-      "cycles": 112164,
+      "cycles": 102752,
       "small_blocks": 1600
     }
   ]
