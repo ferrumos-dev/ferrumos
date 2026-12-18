@@ -1,32 +1,32 @@
-# Intégration continue et livraison
+# Continuous integration and delivery
 
-**Objectif obligatoire 2 · Validation continue et livraison**
+**Mandatory objective 2 · Continuous validation and delivery**
 
-Configurer dans `.github/workflows/ci.yml` les contrôles de qualité, de compilation et d’exécution QEMU. Associer chaque verdict à la révision testée.
+Configure quality checks, builds and QEMU runs in `.github/workflows/ci.yml`. Associate each result with the revision under test.
 
-## Garanties à respecter dans le workflow
+## Workflow requirements
 
-| Garantie | Mise en œuvre |
+| Requirement | Implementation |
 | --- | --- |
-| Propagation des échecs | Conserver le code de sortie de `rustfmt` et de Clippy. Éviter `|| echo ...` et `|| true` sur ces contrôles. Vérifier la règle avec un défaut volontaire. |
-| Construction reproductible | Employer la même cible JSON et les mêmes options `build-std` en local et en CI. Valider la commande sur un environnement propre. |
-| Artefact vérifiable | Publier l’image produite à un chemin stable. Configurer `if-no-files-found: error`. |
-| Essais d’exécution séparés | Exécuter QEMU dans un job dédié. Conserver le verdict et les journaux avec l’identifiant de l’image testée. |
+| Propagate failures | Preserve the exit codes from `rustfmt` and Clippy. Avoid `\|\| echo ...` and `\|\| true` on these checks. Introduce a deliberate fault to verify the behavior. |
+| Reproducible builds | Use the same target JSON file and `build-std` options locally and in CI. Verify the command in a clean environment. |
+| Verifiable artifact | Publish the generated image at a stable path. Set `if-no-files-found: error`. |
+| Separate runtime tests | Run QEMU in a dedicated job. Save the result and logs with the ID of the image under test. |
 
-## Contrôles et critères de réussite
+## Checks and pass criteria
 
-| Contrôle | Mise en œuvre proposée | Condition de réussite |
+| Check | Proposed implementation | Pass criterion |
 | --- | --- | --- |
-| Qualité et build | Déclencher les jobs pour `pull_request` et `push`. Épingler la version Rust validée. | Les commandes réussissent et les images sont disponibles. |
-| Bibliothèque portable | Exécuter les tests hôte et compiler pour `x86_64-unknown-none`. | Les tests réussissent et Cargo produit la bibliothèque pour la cible. |
-| Banc QEMU indépendant | Épingler l’outillage, la machine et le délai. Exécuter le cas nominal et le contrôle négatif. | Les codes et les journaux correspondent au contrat du banc. |
-| Image FerrumOS intégrée | Tester le démarrage et les jalons observables. | L’image issue de la révision testée émet les marqueurs série attendus dans le délai. |
+| Quality and build | Trigger jobs on `pull_request` and `push`. Pin the verified Rust version. | Commands succeed and images are available. |
+| Portable library | Run the host tests and build for `x86_64-unknown-none`. | Tests pass and Cargo produces the library for the target. |
+| Standalone QEMU harness | Pin the tools, machine and timeout. Run the normal case and the negative control. | Exit codes and logs match the harness contract. |
+| Integrated FerrumOS image | Test boot and observable milestones. | The image built from the revision under test emits the expected serial markers before the timeout. |
 
-Donner aux contrôles des noms distincts et les exécuter à chaque PR concernée avant de les rendre obligatoires. Ajouter QEMU comme contrôle requis après validation du lanceur sur le runner. Exécuter systématiquement chaque contrôle requis pour que son statut corresponde à une vérification réelle. Vérifier la règle de fusion avec une PR de test qui échoue volontairement. [Syntaxe GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) · [Statuts des contrôles GitHub](https://docs.github.com/en/pull-requests/reference/status-checks)
+Give each check a distinct name and run it on every relevant PR before making it mandatory. Add QEMU as a required check once the launcher works on the runner. Always run each required check so its status reflects a real test. Verify the merge rule with a test PR that fails deliberately. [GitHub Actions syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) · [GitHub check statuses](https://docs.github.com/en/pull-requests/reference/status-checks)
 
-## Commandes confirmées dans le PoC
+## Commands verified in the PoC
 
-Depuis `foundation/` dans le dossier du PoC extrait. Les quatre premières commandes sont celles du README. La dernière reprend le contrôle de compilation du script de campagne avec `Cargo.lock`. Installer au préalable `rustfmt`, Clippy et la cible bare metal pour la version utilisée.
+Run these commands from `foundation/` in the extracted PoC directory. The first four come from the README. The last reproduces the campaign script's build check with `Cargo.lock`. First install `rustfmt`, Clippy and the bare-metal target for the Rust version in use.
 
 ```sh
 cargo fmt --all -- --check
@@ -36,29 +36,31 @@ cargo clippy --workspace --all-targets --offline -- -D warnings
 cargo build --lib --offline --locked --target x86_64-unknown-none
 ```
 
-Le job hébergé sur Linux exécuterait les tests hôte Linux. Le script complet `run_campaign.py` demande macOS et utilise `x86_64-apple-darwin` pour la partie hôte et le benchmark. Extraire la partie QEMU dans un lanceur dédié est donc un préalable pour la CI Linux. Depuis la racine du dossier du PoC, `python3 verifier_resultats.py` contrôle les fichiers d’une campagne archivée. Cette commande vérifie des preuves existantes. [Cible `x86_64-unknown-none`](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html)
+A Linux-hosted job would run the Linux host tests. The full `run_campaign.py` script requires macOS and uses `x86_64-apple-darwin` for the host tests and benchmark. Extract the QEMU steps into a dedicated launcher before using Linux CI. From the PoC root, run `python3 verifier_resultats.py` to verify the existing evidence files from an archived campaign. [The `x86_64-unknown-none` target](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html)
 
-## Contrat QEMU et conservation des preuves
+## QEMU contract and evidence retention
 
-- **Nominal.** Pour le banc archivé, attendre le code QEMU `33`, le marqueur `arch=x86_64 word_bits=64 long_mode=1`, les huit assertions et le résumé `SUMMARY passed=8 failed=0`. Si la suite évolue, adapter le nombre attendu à la liste des tests de la version.
-- **Contrôle négatif.** Attendre le code `35` et le marqueur `intentional_failure_for_exit_validation`. Le lanceur traite cette issue comme un contrôle réussi uniquement si les conditions prévues sont remplies. Une autre panique, un journal incomplet ou un dépassement de délai fait échouer le job.
-- **Artefacts.** Conserver les journaux série et stderr, le résumé de chaque exécution, les versions d’outillage, la configuration et le SHA de la révision réellement testée. Publier les fichiers produits même si les tests échouent, puis conserver le statut d’échec du contrôle. L’absence de preuves attendues doit être visible. [Artefacts de workflow GitHub](https://docs.github.com/en/actions/tutorials/store-and-share-data) · [Fichiers attendus dans `upload-artifact`](https://github.com/actions/upload-artifact#customization-if-no-files-are-found)
+- **Normal run.** For the archived harness, expect QEMU exit code `33`, the marker `arch=x86_64 word_bits=64 long_mode=1`, all eight assertions and the summary `SUMMARY passed=8 failed=0`. If the suite changes, adjust the expected count to match the tests in that version.
+- **Negative control.** Expect code `35` and the marker `intentional_failure_for_exit_validation`. The launcher accepts this outcome only when all expected conditions hold. Any other panic, an incomplete log or a timeout fails the job.
+- **Artifacts.** Keep serial and stderr logs, a summary of each run, tool versions, configuration and the SHA of the revision actually tested. Upload the files even if the tests fail and preserve the failed status. Make missing evidence visible. [GitHub workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data) · [Handling missing files in `upload-artifact`](https://github.com/actions/upload-artifact#customization-if-no-files-are-found)
 
-**Validation du pipeline.** Conserver le lien d’une exécution nominale, le lien d’une exécution où un défaut volontaire déclenche un échec et les journaux associés. Conserver les mesures Rosetta avec le benchmark et les images de test avec les artefacts du pipeline.
+**Pipeline validation.** Keep links to a normal run and a run where a deliberate fault caused a failure, along with their logs. Store Rosetta measurements with the benchmark and test images with the pipeline artifacts.
 
-[Workflow GitHub Actions](../../../../.github/workflows/ci.yml) · [Qualité Rust](./normes_rust.md) · [Stratégie de tests](./strategie_de_tests.md)
+**Project status.** Set the `PROJECT_URL` variable and `PROJECT_TOKEN` secret for the [project status workflow](../../../../.github/workflows/project-status.yml). Link the task in the PR description with a closing reference such as `Closes #123`. Keep the task `In Progress` before the merge. The workflow moves it to `Done` only after an approved PR merges into `main`.
 
-## Configurer les jobs GitHub Actions
+[GitHub Actions workflow](../../../../.github/workflows/ci.yml) · [Rust quality standards](./normes_rust.md) · [Test strategy](./strategie_de_tests.md)
 
-Placer les extraits dans `.github/workflows/ci.yml` et valider les jobs dans une PR. Donner à chaque contrôle un nom qui indique ce qu’il vérifie.
+## Configuring GitHub Actions jobs
 
-### Rendre le lint bloquant
+Add these snippets to `.github/workflows/ci.yml` and validate the jobs in a PR. Name each check after what it verifies.
 
-Définir `jobs.lint` avec le répertoire du PoC de référence. Les options `build-std` de l’exemple reprennent `POC/ferrumos_PoC/build_and_run_ferrumos.bat`. Valider cette combinaison avec Rust nightly et épingler la version testée avant de rendre le job obligatoire.
+### Make lint failures block merging
+
+Define `jobs.lint` with the reference PoC as its working directory. The `build-std` options in this example come from `POC/ferrumos_PoC/build_and_run_ferrumos.bat`. Verify this combination with Rust nightly and pin the version you tested before making the job mandatory.
 
 ```yaml
   lint:
-    name: Rustfmt et Clippy (PoC de référence)
+    name: Rustfmt and Clippy (reference PoC)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -68,9 +70,9 @@ Définir `jobs.lint` avec le répertoire du PoC de référence. Les options `bui
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: rust-src, rustfmt, clippy
-      - name: Vérifier le formatage
+      - name: Check formatting
         run: cargo fmt -- --check
-      - name: Analyser la cible personnalisée
+      - name: Lint the custom target
         run: |
           cargo clippy --locked --target x86_64-ferrumos.json \
             -Zbuild-std=core,alloc,compiler_builtins \
@@ -78,14 +80,14 @@ Définir `jobs.lint` avec le répertoire du PoC de référence. Les options `bui
             -Zjson-target-spec -- -D warnings
 ```
 
-Dans une PR de vérification, introduire un écart de formatage et constater que `lint` échoue. Corriger le format puis introduire séparément un avertissement reproductible pour vérifier la propagation de l’échec de Clippy. Retirer les changements volontaires avant fusion. Un avertissement accepté se traite selon la norme Rust, au plus près du code concerné. [Clippy en CI](https://doc.rust-lang.org/clippy/continuous_integration/index.html)
+Introduce a formatting error in a test PR and confirm that `lint` fails. Fix the formatting, then trigger a reproducible warning separately to check that Clippy failures propagate. Remove the deliberate changes before merging. Handle any accepted warning as close as possible to the code that triggers it, following the Rust standard. [Clippy in CI](https://doc.rust-lang.org/clippy/continuous_integration/index.html)
 
-### Aligner la construction de l’image de référence
+### Match the reference image build
 
-Configurer la construction dans le job `build-reference-poc`, avec un répertoire de travail explicite. `test -s` fait échouer l’étape lorsque l’image manque ou est vide. Utiliser le chemin vérifié dans l’étape d’envoi et ajouter `if-no-files-found: error` dans `with`.
+Set the working directory explicitly in the `build-reference-poc` job. The `test -s` command fails the step if the image is missing or empty. Use the verified path in the upload step and add `if-no-files-found: error` under `with`.
 
 ```yaml
-      - name: Construire l’image de référence
+      - name: Build the reference image
         working-directory: POC/ferrumos_PoC
         run: |
           cargo bootimage --target x86_64-ferrumos.json \
@@ -94,14 +96,14 @@ Configurer la construction dans le job `build-reference-poc`, avec un répertoir
           test -s target/x86_64-ferrumos/debug/bootimage-ferrumos.bin
 ```
 
-### Publier l’image réellement produite par le PoC graphique
+### Publish the image built by the graphics PoC
 
-Configurer les étapes de `build-graphics-poc` après l’installation de Rust. Le script `POC/ferrum_Poc_graphic/build.rs` écrit `ferrumos_graphic-bios.img` dans `OUT_DIR`. Isoler le répertoire Cargo pour identifier l’image produite par cette construction.
+Configure these steps in `build-graphics-poc` after installing Rust. The `POC/ferrum_Poc_graphic/build.rs` script writes `ferrumos_graphic-bios.img` to `OUT_DIR`. Use a separate Cargo target directory to identify the image from this build.
 
 ```yaml
-      - name: Installer la cible du noyau graphique
+      - name: Install the graphics kernel target
         run: rustup target add --toolchain nightly x86_64-unknown-none
-      - name: Construire et préparer l’image graphique
+      - name: Build and prepare the graphics image
         working-directory: POC/ferrum_Poc_graphic
         shell: bash
         run: |
@@ -118,16 +120,16 @@ Configurer les étapes de `build-graphics-poc` après l’installation de Rust. 
           if-no-files-found: error
 ```
 
-Contrôler la provenance de l’image et vérifier que son absence fait échouer l’envoi. Pour l’ordonnanceur, utiliser `make build` dans `POC/ferrum_Poc_adaptative_sheduller/`. [Gestion des artefacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
+Check where the image came from and verify that the upload fails if it is missing. For the scheduler, run `make build` in `POC/ferrum_Poc_adaptative_sheduller/`. [Managing artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data)
 
-### Ajouter le contrôle QEMU en deux étapes
+### Add the QEMU check in two steps
 
-Créer `scripts/test_qemu_banc.py` à partir de la compilation bare metal et de l’exécution QEMU de `run_campaign.py`. Passer les images nominale et négative en paramètres. Lancer `subprocess.run` avec `check=False`, capture de la console et délai de 30 secondes. Écrire un journal par image, puis vérifier le code et les marqueurs selon le contrat ci-dessus. Un délai dépassé ou un résultat inattendu renvoie un statut non nul.
+Create `scripts/test_qemu_banc.py` from the bare-metal build and QEMU run steps in `run_campaign.py`. Pass the normal and negative-control images as arguments. Call `subprocess.run` with `check=False`, captured console output and a 30-second timeout. Write one log per image, then check the exit code and markers against the contract above. Return a nonzero status on timeout or any unexpected result.
 
-Une fois le lanceur présent et validé, ajouter un job dédié à `.github/workflows/ci.yml`. Il prépare le dossier de preuves avant le test, lance le contrôle sans tolérance d’échec, puis publie les traces même si le contrôle échoue. Le contrat de démarrage de l’image intégrée doit faire l’objet d’un autre job, avec ses propres marqueurs. Les codes du banc indépendant restent propres à son dispositif de sortie.
+Once the launcher is in place and verified, add a dedicated job to `.github/workflows/ci.yml`. It prepares the evidence directory before the test, runs the check with failures enabled and uploads the traces even if the check fails. Test the integrated image's boot contract in a separate job with its own markers. The standalone harness exit codes are specific to its exit device.
 
 ```yaml
-      - name: Publier les traces QEMU
+      - name: Upload QEMU traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -136,4 +138,4 @@ Une fois le lanceur présent et validé, ajouter un job dédié à `.github/work
           if-no-files-found: error
 ```
 
-Rattacher le verdict et les journaux à la révision testée. Documenter le scénario, le code de sortie et les marqueurs attendus pour chaque essai. [Conditions GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)
+Associate the result and logs with the tested revision. Document each scenario, expected exit code and expected markers. [GitHub Actions conditions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)
